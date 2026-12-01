@@ -21,12 +21,15 @@ function validateProduct(item: any) {
   const name = String(item?.name ?? "").trim();
   const barcode = String(item?.barcode ?? "").trim().replace(/\s/g, "");
   const description = String(item?.description ?? "").trim();
+  const category = String(item?.category ?? "").trim();
+  const imageUrl = String(item?.imageUrl ?? "").trim();
   const price = Number(item?.price ?? 0);
   const stock = Number(item?.stock ?? 0);
   if (name.length < 2 || name.length > 160 || barcode.length > 64 || description.length > 1000 ||
+      category.length > 80 || imageUrl.length > 1000 || (imageUrl && !/^https:\/\//i.test(imageUrl)) ||
       !Number.isSafeInteger(price) || price < 0 || price > 2_000_000_000 ||
       !Number.isSafeInteger(stock) || stock < 0 || stock > 10_000_000) return null;
-  return { name, barcode: barcode || null, description: description || null, price, stock };
+  return { name, barcode: barcode || null, description: description || null, category: category || null, imageUrl: imageUrl || null, price, stock };
 }
 
 export async function GET(_request: Request, context: { params: Promise<{ websiteId: string }> }) {
@@ -44,26 +47,62 @@ export async function POST(request: Request, context: { params: Promise<{ websit
     const { websiteId } = await context.params;
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
-    if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ثبت محصول ندارید." }, { status: 403 });
+    if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ثبت محصول ندارید.", status: 403 });
     const body = await request.json();
     if (Array.isArray(body.products)) {
       if (body.products.length < 1 || body.products.length > 500) return NextResponse.json({ error: "در هر نوبت بین ۱ تا ۵۰۰ محصول وارد کنید." }, { status: 400 });
       const products = body.products.map(validateProduct);
       if (products.some((item: any) => item === null)) return NextResponse.json({ error: "حداقل یکی از ردیف‌ها اطلاعات نامعتبر دارد. نام، قیمت و موجودی را بررسی کنید." }, { status: 400 });
       const seen = new Set<string>();
-      for (const item of products as Array<{ name: string; barcode: string | null; description: string | null; price: number; stock: number }>) {
+      for (const item of products as Array<{ barcode: string | null }>) {
         if (item.barcode && seen.has(item.barcode)) return NextResponse.json({ error: "در فایل، بارکد تکراری وجود دارد: " + item.barcode }, { status: 400 });
         if (item.barcode) seen.add(item.barcode);
       }
-      const resultCount = await prisma.product.createMany({ data: (products as Array<{ name: string; barcode: string | null; description: string | null; price: number; stock: number }>).map(item => ({ ...item, businessId: result.businessId })), skipDuplicates: true });
+      const resultCount = await prisma.product.createMany({ data: products.map((item: any) => ({ ...item, businessId: result.businessId })), skipDuplicates: true });
       return NextResponse.json({ ok: true, created: resultCount.count, skipped: products.length - resultCount.count });
     }
     const productData = validateProduct(body);
-    if (!productData) return NextResponse.json({ error: "نام، بارکد، قیمت یا موجودی را بررسی کنید." }, { status: 400 });
+    if (!productData) return NextResponse.json({ error: "اطلاعات محصول نامعتبر است؛ تصویر باید نشانی HTTPS داشته باشد." }, { status: 400 });
     const product = await prisma.product.create({ data: { ...productData, businessId: result.businessId } });
     return NextResponse.json({ ok: true, product }, { status: 201 });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "این بارکد قبلاً برای محصول دیگری در همین کسب‌وکار ثبت شده است." }, { status: 409 });
     return NextResponse.json({ error: "ثبت محصول انجام نشد." }, { status: 500 });
   }
+}
+
+export async function PATCH(request: Request, context: { params: Promise<{ websiteId: string }> }) {
+  try {
+    const { websiteId } = await context.params;
+    const result = await access(websiteId);
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+    if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ویرایش محصول ندارید." }, { status: 403 });
+    const body = await request.json();
+    const id = String(body.id || "");
+    if (!id) return NextResponse.json({ error: "شناسه محصول مشخص نیست." }, { status: 400 });
+    const productData = validateProduct(body);
+    if (!productData) return NextResponse.json({ error: "اطلاعات محصول نامعتبر است." }, { status: 400 });
+    const updated = await prisma.product.updateMany({ where: { id, businessId: result.businessId }, data: productData });
+    if (!updated.count) return NextResponse.json({ error: "محصول پیدا نشد." }, { status: 404 });
+    const product = await prisma.product.findFirst({ where: { id, businessId: result.businessId } });
+    return NextResponse.json({ ok: true, product });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "این بارکد برای محصول دیگری ثبت شده است." }, { status: 409 });
+    return NextResponse.json({ error: "ویرایش محصول انجام نشد." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request, context: { params: Promise<{ websiteId: string }> }) {
+  try {
+    const { websiteId } = await context.params;
+    const result = await access(websiteId);
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
+    if (!["OWNER", "ADMIN"].includes(result.role)) return NextResponse.json({ error: "فقط مالک یا مدیر می‌تواند محصول را حذف کند." }, { status: 403 });
+    const body = await request.json();
+    const id = String(body.id || "");
+    if (!id) return NextResponse.json({ error: "شناسه محصول مشخص نیست." }, { status: 400 });
+    const deleted = await prisma.product.deleteMany({ where: { id, businessId: result.businessId } });
+    if (!deleted.count) return NextResponse.json({ error: "محصول پیدا نشد." }, { status: 404 });
+    return NextResponse.json({ ok: true });
+  } catch { return NextResponse.json({ error: "حذف محصول انجام نشد." }, { status: 500 }); }
 }
