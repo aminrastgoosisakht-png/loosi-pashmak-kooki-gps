@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PublicWebsitePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED" }, include: { business: true } });
+  const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED" }, include: { business: { include: { products: { where: { isActive: true }, orderBy: { name: "asc" }, take: 200 } } } } });
   if (!website) notFound();
   const template = getSiteTemplate(website.templateId);
   const content = (website.content && typeof website.content === "object" ? website.content : {}) as { heroTitle?: string; description?: string; phone?: string };
@@ -14,7 +14,7 @@ export default async function PublicWebsitePage({ params }: { params: Promise<{ 
   return <main className="public-site" dir="rtl">
     <header><strong>{website.title}</strong><nav>{sections.slice(1).map(section=><a key={section} href="#contact">{section}</a>)}</nav></header>
     <section className={"public-hero " + website.templateId}><span>به وب‌سایت {website.business.name} خوش آمدید</span><h1>{content.heroTitle || website.title}</h1><p>{content.description || website.business.description || "برای آشنایی با خدمات و محصولات ما با ما در ارتباط باشید."}</p><a href="#contact">ارتباط با ما</a></section>
-    <section className="public-sections"><h2>خدمات و توانمندی‌های ما</h2><div>{(template?.features || ["معرفی مجموعه", "خدمات", "پشتیبانی"]).map(feature=><article key={feature}><h3>{feature}</h3><p>برای دریافت اطلاعات بیشتر با مجموعه ما تماس بگیرید.</p></article>)}</div></section>
+    <section className="public-sections"><h2>{website.templateId === "store" ? "محصولات فروشگاه" : "خدمات و توانمندی‌های ما"}</h2><div>{website.templateId === "store" ? website.business.products.map(product=><article key={product.id}><h3>{product.name}</h3><p>{product.description || "برای دریافت اطلاعات بیشتر با فروشگاه تماس بگیرید."}</p><strong>{product.price.toLocaleString("fa-IR")} تومان</strong><small>موجودی: {product.stock.toLocaleString("fa-IR")}</small></article>) : (template?.features || ["معرفی مجموعه", "خدمات", "پشتیبانی"]).map(feature=><article key={feature}><h3>{feature}</h3><p>برای دریافت اطلاعات بیشتر با مجموعه ما تماس بگیرید.</p></article>)}</div></section>
     <footer id="contact"><h2>راه‌های ارتباطی</h2><p>{website.business.name}</p>{(content.phone || website.business.phone) && <p>تلفن: {content.phone || website.business.phone}</p>}<small>ساخته‌شده با DENASIL</small></footer>
   </main>;
 }
