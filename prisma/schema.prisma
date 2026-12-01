@@ -47,6 +47,7 @@ model Business {
   description String?
   users       BusinessUser[]
   websites    Website[]
+  products    Product[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 }
@@ -78,4 +79,22 @@ model Website {
   updatedAt  DateTime      @updatedAt
 
   @@index([businessId, status])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  businessId  String
+  name        String
+  barcode     String?
+  price       Int      @default(0)
+  stock       Int      @default(0)
+  description String?
+  imageUrl    String?
+  isActive    Boolean  @default(true)
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([businessId, barcode])
+  @@index([businessId, name])
 }
