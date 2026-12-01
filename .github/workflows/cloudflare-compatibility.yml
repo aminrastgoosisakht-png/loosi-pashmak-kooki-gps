@@ -1,0 +1,42 @@
+name: DENASIL Cloudflare compatibility test
+
+on:
+  push:
+    branches:
+      - "denasil/cloudflare-compat-test"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "wrangler.jsonc"
+      - "open-next.config.ts"
+      - ".github/workflows/cloudflare-compatibility.yml"
+      - "app/**"
+      - "lib/**"
+      - "prisma/**"
+      - "package.json"
+
+jobs:
+  cloudflare-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/denasil?schema=public
+      SESSION_SECRET: ci-only-secret-value-that-is-not-used-in-production-123456
+      ADMIN_EMAIL: ci@example.test
+      ADMIN_PASSWORD: ci-only-password-not-for-production
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+      - name: نصب Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: نصب وابستگی‌های پروژه
+        run: npm install
+      - name: نصب موقت ابزار Cloudflare
+        run: npm install --no-save @opennextjs/cloudflare@latest wrangler@latest
+      - name: ساخت نسخه Cloudflare با OpenNext
+        run: npx opennextjs-cloudflare build
+      - name: بررسی خروجی Worker
+        run: test -s .open-next/worker.js && test -d .open-next/assets
