@@ -62,7 +62,7 @@ export async function POST(request: Request, context: { params: Promise<{ websit
     const { websiteId } = await context.params;
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
-    if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ثبت محصول ندارید.", status: 403 });
+    if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ثبت محصول ندارید." }, { status: 403 });
     const body = await request.json();
     if (Array.isArray(body.products)) {
       if (body.products.length < 1 || body.products.length > 500) return NextResponse.json({ error: "در هر نوبت بین ۱ تا ۵۰۰ محصول وارد کنید." }, { status: 400 });
