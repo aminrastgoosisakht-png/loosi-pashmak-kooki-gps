@@ -1,0 +1,35 @@
+name: DENASIL quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - "denasil/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/denasil?schema=public
+      SESSION_SECRET: ci-only-secret-value-that-is-not-used-in-production-123456
+      ADMIN_EMAIL: ci@example.test
+      ADMIN_PASSWORD: ci-only-password-not-for-production
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+      - name: نصب Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: نصب وابستگی‌ها
+        run: npm install
+      - name: بررسی ساختار Prisma
+        run: npx prisma validate
+      - name: بررسی TypeScript
+        run: npx tsc --noEmit
+      - name: ساخت نسخه Next.js
+        run: npm run build
