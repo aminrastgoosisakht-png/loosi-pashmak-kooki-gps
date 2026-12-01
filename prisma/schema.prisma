@@ -35,6 +35,35 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum IndustryType {
+  GENERAL
+  RETAIL
+  SERVICES
+  RESTAURANT
+  CLINIC
+  HOSPITALITY
+  INDUSTRIAL
+  CONTRACTING
+  REAL_ESTATE
+  EDUCATION
+  REPAIR
+}
+
+enum SiteModule {
+  CONTENT
+  CATALOG
+  PRODUCTS
+  ORDERS
+  BOOKINGS
+  INQUIRIES
+  CRM
+  INVENTORY
+  QUOTATIONS
+  COURSES
+  PROPERTY_LISTINGS
+  REPAIR_JOBS
+}
+
 model User {
   id           String         @id @default(cuid())
   email        String         @unique
@@ -80,6 +109,8 @@ model Website {
   title      String
   slug       String        @unique
   templateId String        @default("corporate")
+  industryType IndustryType @default(GENERAL)
+  enabledModules SiteModule[] @default([CONTENT])
   content    Json?
   status     WebsiteStatus @default(DRAFT)
   publishedAt DateTime?
