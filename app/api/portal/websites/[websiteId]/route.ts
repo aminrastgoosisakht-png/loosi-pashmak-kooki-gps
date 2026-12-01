@@ -4,8 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { getSiteTemplate } from "@/lib/site-templates";
 
-type EditableContent = { heroTitle: string; description: string; phone: string };
-
 export async function PATCH(request: Request, context: { params: Promise<{ websiteId: string }> }) {
   try {
     const token = (await cookies()).get(SESSION_COOKIE)?.value;
@@ -36,7 +34,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
 
     const website = await prisma.website.update({
       where: { id: websiteId },
-      data: { title, templateId, content: { heroTitle, description, phone } satisfies EditableContent }
+      data: { title, templateId, content: { heroTitle, description, phone } }
     });
     return NextResponse.json({ ok: true, website: { id: website.id, title: website.title, templateId: website.templateId } });
   } catch {
