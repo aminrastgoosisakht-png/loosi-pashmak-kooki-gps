@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+  PLATFORM_SUPPORT
+  CUSTOMER
+}
+
+enum BusinessRole {
+  OWNER
+  ADMIN
+  EDITOR
+  STAFF
+}
+
+enum WebsiteStatus {
+  DRAFT
+  PREVIEW
+  PUBLISHED
+  SUSPENDED
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String
+  passwordHash String
+  platformRole PlatformRole   @default(CUSTOMER)
+  memberships  BusinessUser[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model Business {
+  id          String         @id @default(cuid())
+  name        String
+  slug        String         @unique
+  category    String?
+  phone       String?
+  description String?
+  users       BusinessUser[]
+  websites    Website[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model BusinessUser {
+  id         String       @id @default(cuid())
+  userId     String
+  businessId String
+  role       BusinessRole @default(STAFF)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business   Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+
+  @@unique([userId, businessId])
+  @@index([businessId, role])
+}
+
+model Website {
+  id         String        @id @default(cuid())
+  businessId String
+  title      String
+  slug       String        @unique
+  status     WebsiteStatus @default(DRAFT)
+  business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([businessId, status])
+}
