@@ -27,7 +27,7 @@ export default async function AdminPage() {
       <article><strong>{websiteCount}</strong><span>وب‌سایت ثبت‌شده</span></article>
       <article><strong>{userCount}</strong><span>حساب کاربری</span></article>
     </section>
-    <div className="admin-actions"><a href="/admin/businesses">＋ ثبت کسب‌وکار جدید</a><a href="/portal/login">صفحه ورود مشتری ←</a></div>
+    <div className="admin-actions"><a href="/admin/businesses">＋ ثبت کسب‌وکار جدید</a><a href="/admin/templates">مدیریت قالب‌های سایت ←</a><a href="/portal/login">صفحه ورود مشتری ←</a></div>
     <section className="admin-note"><h2>زیرساخت مدیریت فعال است</h2><p>اتصال پایگاه داده و احراز هویت مدیر مرکزی آماده شده است. گام بعدی، ساخت فرم ایجاد کسب‌وکار و حساب مدیر مشتری است.</p></section>
   </main>;
 }
