@@ -27,3 +27,30 @@
 .template-notice{background:#eaf7f5;border:1px solid #ccece6;color:#176d67;border-radius:10px;padding:13px 16px;font-size:12px;line-height:2}
 @media(max-width:950px){.template-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.template-grid{grid-template-columns:1fr}.content{padding:0 16px}.stats{grid-template-columns:1fr 1fr}}
+
+.website-editor textarea{font:inherit;border:1px solid #dfe6ed;border-radius:9px;padding:12px;resize:vertical;min-height:110px}
+.website-editor .publish-button{background:#087f72;margin-top:8px}
+.success-message{background:#e8f8f2;color:#087f62;padding:12px;border-radius:8px;font-size:13px}
+.published-link{display:block;color:#087f72;text-decoration:none;font-size:13px;padding:8px}
+.public-site{min-height:100vh;background:#f6f8fb;color:#17243a;font-family:Vazirmatn,Tahoma,sans-serif}
+.public-site header{height:auto;min-height:76px;padding:16px max(5vw,20px);background:#fff;display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:1px solid #e8edf2}
+.public-site header strong{font-size:20px}
+.public-site nav{display:flex;gap:20px;flex-wrap:wrap}
+.public-site nav a{font-size:12px;color:#657386;text-decoration:none}
+.public-hero{padding:90px 8vw 100px;color:#fff;background:linear-gradient(120deg,#172b48,#167f7b)}
+.public-hero.store{background:linear-gradient(120deg,#443052,#a45c61)}
+.public-hero.industrial{background:linear-gradient(120deg,#202f40,#526b7a)}
+.public-hero span{font-size:13px;opacity:.8}
+.public-hero h1{font-size:clamp(28px,5vw,48px);max-width:800px;margin:18px 0}
+.public-hero p{font-size:16px;line-height:2;max-width:720px;color:#e3edf0}
+.public-hero>a{display:inline-block;margin-top:18px;padding:12px 24px;border-radius:8px;background:#fff;color:#12344a;text-decoration:none;font-size:13px}
+.public-sections{padding:55px 8vw}
+.public-sections h2{font-size:23px}
+.public-sections>div{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:25px}
+.public-sections article{background:#fff;border:1px solid #e6ebf0;border-radius:12px;padding:22px}
+.public-sections h3{font-size:16px}
+.public-sections article p{font-size:12px;line-height:2;color:#778396}
+.public-site footer{background:#13243d;color:#fff;padding:35px 8vw}
+.public-site footer p{font-size:13px;color:#c5d0dc}
+.public-site footer small{font-size:10px;color:#8da1b7}
+@media(max-width:700px){.public-site header{align-items:flex-start;flex-direction:column}.public-site nav{gap:10px}.public-hero{padding:60px 22px}.public-sections{padding:35px 22px}.public-sections>div{grid-template-columns:1fr}}
