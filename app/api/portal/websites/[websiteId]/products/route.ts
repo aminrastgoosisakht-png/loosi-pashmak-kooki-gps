@@ -51,11 +51,11 @@ export async function POST(request: Request, context: { params: Promise<{ websit
       const products = body.products.map(validateProduct);
       if (products.some((item: any) => item === null)) return NextResponse.json({ error: "حداقل یکی از ردیف‌ها اطلاعات نامعتبر دارد. نام، قیمت و موجودی را بررسی کنید." }, { status: 400 });
       const seen = new Set<string>();
-      for (const item of products as NonNullable<typeof products[number]>[]) {
+      for (const item of products as Array<{ name: string; barcode: string | null; description: string | null; price: number; stock: number }>) {
         if (item.barcode && seen.has(item.barcode)) return NextResponse.json({ error: "در فایل، بارکد تکراری وجود دارد: " + item.barcode }, { status: 400 });
         if (item.barcode) seen.add(item.barcode);
       }
-      const resultCount = await prisma.product.createMany({ data: (products as any[]).map(item => ({ ...item, businessId: result.businessId })), skipDuplicates: true });
+      const resultCount = await prisma.product.createMany({ data: (products as Array<{ name: string; barcode: string | null; description: string | null; price: number; stock: number }>).map(item => ({ ...item, businessId: result.businessId })), skipDuplicates: true });
       return NextResponse.json({ ok: true, created: resultCount.count, skipped: products.length - resultCount.count });
     }
     const productData = validateProduct(body);
