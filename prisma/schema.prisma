@@ -87,7 +87,9 @@ model Product {
   name        String
   barcode     String?
   price       Int      @default(0)
+  salePrice   Int?
   stock       Int      @default(0)
+  lowStockThreshold Int @default(5)
   description String?
   category    String?
   imageUrl    String?
