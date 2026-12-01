@@ -89,6 +89,7 @@ model Product {
   price       Int      @default(0)
   stock       Int      @default(0)
   description String?
+  category    String?
   imageUrl    String?
   isActive    Boolean  @default(true)
   business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
