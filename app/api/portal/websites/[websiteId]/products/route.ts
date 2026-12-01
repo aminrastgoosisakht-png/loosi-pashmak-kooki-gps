@@ -24,12 +24,16 @@ function validateProduct(item: any) {
   const category = String(item?.category ?? "").trim();
   const imageUrl = String(item?.imageUrl ?? "").trim();
   const price = Number(item?.price ?? 0);
+  const salePrice = item?.salePrice === "" || item?.salePrice == null ? null : Number(item.salePrice);
   const stock = Number(item?.stock ?? 0);
+  const lowStockThreshold = Number(item?.lowStockThreshold ?? 5);
   if (name.length < 2 || name.length > 160 || barcode.length > 64 || description.length > 1000 ||
       category.length > 80 || imageUrl.length > 1000 || (imageUrl && !/^https:\/\//i.test(imageUrl)) ||
       !Number.isSafeInteger(price) || price < 0 || price > 2_000_000_000 ||
-      !Number.isSafeInteger(stock) || stock < 0 || stock > 10_000_000) return null;
-  return { name, barcode: barcode || null, description: description || null, category: category || null, imageUrl: imageUrl || null, price, stock };
+      (salePrice !== null && (!Number.isSafeInteger(salePrice) || salePrice < 0 || salePrice >= price)) ||
+      !Number.isSafeInteger(stock) || stock < 0 || stock > 10_000_000 ||
+      !Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0 || lowStockThreshold > 10_000_000) return null;
+  return { name, barcode: barcode || null, description: description || null, category: category || null, imageUrl: imageUrl || null, price, salePrice, stock, lowStockThreshold };
 }
 
 export async function GET(_request: Request, context: { params: Promise<{ websiteId: string }> }) {
@@ -37,8 +41,19 @@ export async function GET(_request: Request, context: { params: Promise<{ websit
     const { websiteId } = await context.params;
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
-    const products = await prisma.product.findMany({ where: { businessId: result.businessId }, orderBy: { updatedAt: "desc" }, take: 500 });
-    return NextResponse.json({ products });
+    const url = new URL(_request.url);
+    const search = (url.searchParams.get("q") || "").trim().slice(0, 100);
+    const category = (url.searchParams.get("category") || "").trim().slice(0, 80);
+    const stockFilter = url.searchParams.get("stock") || "all";
+    const where: any = { businessId: result.businessId };
+    if (search) where.OR = [{ name: { contains: search, mode: "insensitive" } }, { barcode: { contains: search } }];
+    if (category) where.category = category;
+    if (stockFilter === "low") where.stock = { lte: 5 };
+    if (stockFilter === "out") where.stock = 0;
+    const products = await prisma.product.findMany({ where, orderBy: { updatedAt: "desc" }, take: 500 });
+    const stats = await prisma.product.aggregate({ where: { businessId: result.businessId }, _count: { _all: true }, _sum: { stock: true } });
+    const lowStockCount = await prisma.product.count({ where: { businessId: result.businessId, stock: { lte: 5 } } });
+    return NextResponse.json({ products, stats: { total: stats._count._all, units: stats._sum.stock || 0, lowStock: lowStockCount } });
   } catch { return NextResponse.json({ error: "دریافت محصولات انجام نشد." }, { status: 500 }); }
 }
 
