@@ -2,166 +2,78 @@
 import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 
-type Product = { id:string; name:string; barcode:string|null; price:number; stock:number; description:string|null };
-type Pending = { key:string; name:string; barcode:string; price:string; stock:string; description:string };
-type Props = { websiteId:string; initialProducts:Product[]; canEdit:boolean };
-type Detector = { detect:(source:HTMLVideoElement)=>Promise<{rawValue:string;format:string}[]> };
-type BarcodeWindow = Window & { BarcodeDetector?: new (options?:{formats:string[]})=>Detector };
+type Product = {id:string;name:string;barcode:string|null;price:number;stock:number;description:string|null;category:string|null;imageUrl:string|null;isActive:boolean};
+type Pending = {key:string;name:string;barcode:string;price:string;stock:string;category:string;description:string;imageUrl:string};
+type Props = {websiteId:string;initialProducts:Product[];canEdit:boolean;canDelete:boolean};
+type Detector = {detect:(source:HTMLVideoElement)=>Promise<{rawValue:string;format:string}[]>};
+type BarcodeWindow = Window & {BarcodeDetector?:new(options?:{formats:string[]})=>Detector};
+const columns=["نام محصول","بارکد","قیمت (تومان)","موجودی","دسته‌بندی","توضیحات","تصویر (نشانی HTTPS)"];
+const templateRows=[columns,["شیر کم‌چرب یک لیتری","6260000000000",25000,20,"لبنیات","نمونه؛ اطلاعات را جایگزین کنید",""]];
+const emptyForm={name:"",barcode:"",price:"0",stock:"0",category:"",description:"",imageUrl:""};
 
-const columns=["نام محصول","بارکد","قیمت (تومان)","موجودی","توضیحات"];
-const templateRows=[columns,["شیر کم‌چرب یک لیتری","6260000000000",25000,20,"نمونه؛ اطلاعات را جایگزین کنید"]];
-
-export default function ProductManager({websiteId,initialProducts,canEdit}:Props) {
-  const [products,setProducts]=useState(initialProducts);
-  const [barcode,setBarcode]=useState("");
-  const [name,setName]=useState("");
-  const [price,setPrice]=useState("0");
-  const [stock,setStock]=useState("0");
-  const [description,setDescription]=useState("");
-  const [message,setMessage]=useState("");
-  const [error,setError]=useState("");
-  const [scanning,setScanning]=useState(false);
-  const [pending,setPending]=useState<Pending[]>([]);
-  const [busy,setBusy]=useState(false);
-  const videoRef=useRef<HTMLVideoElement>(null);
-  const streamRef=useRef<MediaStream|null>(null);
-  const stopRef=useRef(false);
-  const scannedRef=useRef<Set<string>>(new Set());
-
-  function stopCamera() {
-    stopRef.current=true;
-    streamRef.current?.getTracks().forEach(track=>track.stop());
-    streamRef.current=null;
-    if(videoRef.current) videoRef.current.srcObject=null;
-    setScanning(false);
-  }
-  useEffect(()=>()=>{stopRef.current=true;streamRef.current?.getTracks().forEach(track=>track.stop());},[]);
-
-  async function startCamera() {
-    setError(""); setMessage("");
-    const DetectorCtor=(window as BarcodeWindow).BarcodeDetector;
-    if(!DetectorCtor){setError("مرورگر این دستگاه اسکن مستقیم بارکد را پشتیبانی نمی‌کند. از Chrome به‌روز استفاده کنید یا بارکد را دستی وارد کنید.");return;}
-    if(!navigator.mediaDevices?.getUserMedia){setError("برای استفاده از دوربین، سایت باید روی HTTPS باز شود.");return;}
-    try {
-      stopRef.current=false; scannedRef.current=new Set();
-      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-      streamRef.current=stream;
-      if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play();}
-      setScanning(true);
-      const detector=new DetectorCtor({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","itf"]});
-      while(!stopRef.current && videoRef.current) {
-        try {
-          const found=await detector.detect(videoRef.current);
-          const code=found[0]?.rawValue?.trim();
-          if(code && !scannedRef.current.has(code)) {
-            scannedRef.current.add(code);
-            setPending(current=>current.some(row=>row.barcode===code)?current:[...current,{key:code+"-"+Date.now(),name:"",barcode:code,price:"0",stock:"0",description:""}]);
-            setBarcode(code);
-            setMessage("بارکد "+code+" به فهرست اسکن‌شده‌ها اضافه شد. دوربین برای کالای بعدی روشن است.");
-            await new Promise(resolve=>setTimeout(resolve,900));
-          }
-        } catch {}
-        await new Promise(resolve=>setTimeout(resolve,180));
-      }
-    } catch {setError("دوربین فعال نشد. مجوز دوربین را بررسی کنید.");stopCamera();}
-  }
-
-  async function submitOne(event:React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();setError("");setMessage("");setBusy(true);
-    try {
-      const response=await fetch("/api/portal/websites/"+websiteId+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,barcode,price:Number(price),stock:Number(stock),description})});
-      const data=await response.json();
-      if(!response.ok){setError(data.error||"ثبت محصول انجام نشد.");return;}
-      setProducts(current=>[data.product,...current]);
-      setName("");setBarcode("");setPrice("0");setStock("0");setDescription("");
-      setMessage("محصول با موفقیت ثبت شد.");
-    } catch {setError("ارتباط با سرور برقرار نشد.");} finally {setBusy(false);}
-  }
-
-  function updatePending(key:string,field:keyof Omit<Pending,"key">,value:string) {
-    setPending(current=>current.map(row=>row.key===key?{...row,[field]:value}:row));
-  }
-  async function savePending() {
-    setError("");setMessage("");
-    const invalid=pending.find(row=>row.name.trim().length<2 || !Number.isSafeInteger(Number(row.price)) || Number(row.price)<0 || !Number.isSafeInteger(Number(row.stock)) || Number(row.stock)<0);
-    if(invalid){setError("برای همه بارکدهای اسکن‌شده، نام محصول و قیمت و موجودی معتبر وارد کنید.");return;}
-    setBusy(true);
-    try {
-      const response=await fetch("/api/portal/websites/"+websiteId+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({products:pending.map(row=>({name:row.name,barcode:row.barcode,price:Number(row.price),stock:Number(row.stock),description:row.description}))})});
-      const data=await response.json();
-      if(!response.ok){setError(data.error||"ثبت گروهی انجام نشد.");return;}
-      setPending([]);
-      setMessage(data.created+" محصول ثبت شد؛ "+data.skipped+" مورد به دلیل بارکد تکراری رد شد.");
-      const refresh=await fetch("/api/portal/websites/"+websiteId+"/products");
-      if(refresh.ok){const list=await refresh.json();setProducts(list.products);}
-    } catch {setError("ارتباط با سرور برقرار نشد.");} finally {setBusy(false);}
-  }
-
-  async function importSpreadsheet(file:File) {
-    setError("");setMessage("");setBusy(true);
-    try {
-      const bytes=await file.arrayBuffer();
-      const workbook=XLSX.read(bytes,{type:"array"});
-      const sheet=workbook.Sheets[workbook.SheetNames[0]];
-      if(!sheet) throw new Error("فایل صفحه‌ای برای خواندن ندارد.");
-      const rows=XLSX.utils.sheet_to_json<Record<string,unknown>>(sheet,{defval:""});
-      const pick=(row:Record<string,unknown>,keys:string[])=>{
-        const normalized=new Map(Object.entries(row).map(([key,value])=>[key.trim().toLowerCase(),value]));
-        for(const key of keys){const value=normalized.get(key.toLowerCase());if(value!==undefined)return value;}
-        return "";
-      };
-      const parsed=rows.map(row=>({
-        name:String(pick(row,["نام محصول","نام","name","product"])).trim(),
-        barcode:String(pick(row,["بارکد","کد کالا","barcode","ean"])).trim(),
-        price:Number(String(pick(row,["قیمت (تومان)","قیمت","price"])).replace(/[,،]/g,""))||0,
-        stock:Number(String(pick(row,["موجودی","تعداد","stock","quantity"])).replace(/[,،]/g,""))||0,
-        description:String(pick(row,["توضیحات","شرح","description"])).trim()
-      })).filter(row=>row.name);
-      if(parsed.length===0) throw new Error("هیچ ردیف محصولی پیدا نشد. عنوان ستون‌ها را مطابق فایل نمونه وارد کنید.");
-      if(parsed.length>500) throw new Error("حداکثر ۵۰۰ محصول را در هر نوبت وارد کنید.");
-      const response=await fetch("/api/portal/websites/"+websiteId+"/products",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({products:parsed})});
-      const data=await response.json();
-      if(!response.ok) throw new Error(data.error||"ورود گروهی انجام نشد.");
-      setMessage("ورود فایل انجام شد: "+data.created+" محصول جدید؛ "+data.skipped+" بارکد تکراری رد شد.");
-      const refresh=await fetch("/api/portal/websites/"+websiteId+"/products");
-      if(refresh.ok){const list=await refresh.json();setProducts(list.products);}
-    } catch(err) {setError(err instanceof Error?err.message:"فایل قابل خواندن نیست.");} finally {setBusy(false);}
-  }
-
-  function downloadTemplate() {
-    const sheet=XLSX.utils.aoa_to_sheet(templateRows);
-    const book=XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book,sheet,"محصولات");
-    XLSX.writeFile(book,"قالب-ورود-محصولات-DENASIL.xlsx");
-  }
-
-  return <div className="product-manager">
-    {canEdit ? <>
-      <section className="business-form product-form">
-        <h2>ورود گروهی محصولات با اکسل</h2>
-        <p>فایل Excel یا CSV را با ستون‌های نام محصول، بارکد، قیمت (تومان)، موجودی و توضیحات آماده کنید.</p>
-        <div className="bulk-actions"><button type="button" onClick={downloadTemplate}>دریافت فایل نمونه اکسل</button><label className="file-import">انتخاب فایل اکسل یا CSV<input type="file" accept=".xlsx,.xls,.csv" disabled={busy} onChange={event=>{const file=event.target.files?.[0];if(file)void importSpreadsheet(file);event.currentTarget.value="";}}/></label></div>
-        <small>در هر بار حداکثر ۵۰۰ محصول؛ محصول دارای بارکد تکراری دوباره ثبت نمی‌شود.</small>
-      </section>
-      <form className="business-form product-form" onSubmit={submitOne}>
-        <h2>افزودن یک محصول</h2>
-        <label>بارکد محصول</label>
-        <div className="barcode-row"><input value={barcode} onChange={e=>setBarcode(e.target.value)} placeholder="اسکن کنید یا بارکد را وارد کنید" dir="ltr"/><button type="button" onClick={scanning?stopCamera:startCamera}>{scanning?"توقف اسکن":"📷 شروع اسکن پیوسته"}</button></div>
-        {scanning && <div className="scanner-box"><video ref={videoRef} playsInline muted/><p>بارکدها را یکی پس از دیگری مقابل دوربین بگیرید. هر بارکد جدید به صف پایین اضافه می‌شود.</p><button type="button" onClick={stopCamera}>پایان اسکن</button></div>}
-        <label>نام محصول</label><input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="مثلاً شیر کم‌چرب یک لیتری"/>
-        <div className="product-fields"><div><label>قیمت (تومان)</label><input type="number" min="0" step="1" value={price} onChange={e=>setPrice(e.target.value)} required/></div><div><label>موجودی</label><input type="number" min="0" step="1" value={stock} onChange={e=>setStock(e.target.value)} required/></div></div>
-        <label>توضیحات (اختیاری)</label><textarea rows={3} maxLength={1000} value={description} onChange={e=>setDescription(e.target.value)}/>
-        <button type="submit" disabled={busy}>{busy?"در حال ثبت...":"ثبت محصول در فروشگاه"}</button>
-      </form>
-      {pending.length>0 && <section className="business-form product-form"><div className="section-head"><h2>صف بارکدهای اسکن‌شده</h2><span className="badge">{pending.length} مورد</span></div><p>برای هر بارکد نام، قیمت و موجودی را تکمیل کنید؛ سپس همه را یکجا ثبت کنید.</p>
-        {pending.map(row=><div className="scan-pending" key={row.key}><b dir="ltr">{row.barcode}</b><input placeholder="نام محصول" value={row.name} onChange={e=>updatePending(row.key,"name",e.target.value)}/><div className="product-fields"><input aria-label="قیمت" type="number" min="0" placeholder="قیمت تومان" value={row.price} onChange={e=>updatePending(row.key,"price",e.target.value)}/><input aria-label="موجودی" type="number" min="0" placeholder="موجودی" value={row.stock} onChange={e=>updatePending(row.key,"stock",e.target.value)}/></div><button type="button" className="remove-pending" onClick={()=>setPending(current=>current.filter(item=>item.key!==row.key))}>حذف از صف</button></div>)}
-        <button type="button" disabled={busy} onClick={savePending}>{busy?"در حال ثبت...":"ثبت همه محصولات اسکن‌شده"}</button>
-      </section>}
-    </>:<div className="admin-note">دسترسی شما فقط برای مشاهده فهرست محصولات است.</div>}
-    {error&&<div className="form-error">{error}</div>}{message&&<div className="success-message">{message}</div>}
-    <section className="product-list"><div className="section-head"><h2>فهرست محصولات</h2><span className="badge">{products.length} محصول</span></div>
-      {products.length===0?<p>هنوز محصولی ثبت نشده است.</p>:products.map(product=><article className="product-row" key={product.id}><div><b>{product.name}</b><small dir="ltr">{product.barcode||"بدون بارکد"}</small></div><span>{product.price.toLocaleString("fa-IR")} تومان</span><span>موجودی: {product.stock.toLocaleString("fa-IR")}</span></article>)}
-    </section>
-    <p className="product-note">نکته: اسکن پیوسته با دوربین در مرورگرهای سازگار و روی HTTPS کار می‌کند. خواندن بارکد شماره کالا را استخراج می‌کند؛ برای دریافت خودکار نام و تصویر باید بانک اطلاعات کالاها به سامانه متصل شود.</p>
-  </div>;
+export default function ProductManager({websiteId,initialProducts,canEdit,canDelete}:Props){
+ const [products,setProducts]=useState(initialProducts);
+ const [form,setForm]=useState(emptyForm);
+ const [editingId,setEditingId]=useState<string|null>(null);
+ const [message,setMessage]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ const [scanning,setScanning]=useState(false);const [pending,setPending]=useState<Pending[]>([]);
+ const [lookupBusy,setLookupBusy]=useState(false);
+ const videoRef=useRef<HTMLVideoElement>(null);const streamRef=useRef<MediaStream|null>(null);const stopRef=useRef(false);const scannedRef=useRef<Set<string>>(new Set());
+ const endpoint="/api/portal/websites/"+websiteId+"/products";
+ function stopCamera(){stopRef.current=true;streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;if(videoRef.current)videoRef.current.srcObject=null;setScanning(false);}
+ useEffect(()=>()=>{stopRef.current=true;streamRef.current?.getTracks().forEach(t=>t.stop());},[]);
+ async function startCamera(){
+  setError("");const DetectorCtor=(window as BarcodeWindow).BarcodeDetector;
+  if(!DetectorCtor){setError("مرورگر اسکن بارکد را پشتیبانی نمی‌کند؛ از Chrome به‌روز یا ورود دستی استفاده کنید.");return;}
+  if(!navigator.mediaDevices?.getUserMedia){setError("برای دوربین باید سایت روی HTTPS باشد.");return;}
+  try{stopRef.current=false;scannedRef.current=new Set();const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});streamRef.current=stream;if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play();}setScanning(true);
+   const detector=new DetectorCtor({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","itf"]});
+   while(!stopRef.current&&videoRef.current){try{const code=(await detector.detect(videoRef.current))[0]?.rawValue?.trim();if(code&&!scannedRef.current.has(code)){scannedRef.current.add(code);setPending(rows=>rows.some(r=>r.barcode===code)?rows:[...rows,{key:code+"-"+Date.now(),name:"",barcode:code,price:"0",stock:"0",category:"",description:"",imageUrl:""}]);setForm(f=>({...f,barcode:code}));setMessage("بارکد "+code+" اسکن شد؛ دوربین برای کالای بعدی روشن است.");await new Promise(r=>setTimeout(r,850));}}catch{}await new Promise(r=>setTimeout(r,180));}
+  }catch{setError("دوربین فعال نشد؛ مجوز دسترسی را بررسی کنید.");stopCamera();}
+ }
+ async function refresh(){const r=await fetch(endpoint);if(r.ok){const d=await r.json();setProducts(d.products);}}
+ async function lookupBarcode(){
+  const code=form.barcode.trim();if(!code){setError("ابتدا بارکد را وارد یا اسکن کنید.");return;}
+  setLookupBusy(true);setError("");setMessage("");
+  try{const r=await fetch("/api/product-lookup?barcode="+encodeURIComponent(code));const d=await r.json();if(!r.ok||!d.found){setMessage(d.message||"این بارکد در بانک اطلاعات عمومی پیدا نشد؛ مشخصات را دستی وارد کنید.");return;}
+   setForm(f=>({...f,name:f.name||d.product.name||"",category:f.category||d.product.category||"",imageUrl:f.imageUrl||d.product.imageUrl||"",description:f.description||d.product.description||""}));
+   setMessage("اطلاعاتی از بانک اطلاعات عمومی پیدا شد؛ لطفاً نام و تصویر را قبل از ذخیره بررسی کنید.");
+  }catch{setError("ارتباط با بانک اطلاعات کالا برقرار نشد.");}finally{setLookupBusy(false);}
+ }
+ function beginEdit(p:Product){setEditingId(p.id);setForm({name:p.name,barcode:p.barcode||"",price:String(p.price),stock:String(p.stock),category:p.category||"",description:p.description||"",imageUrl:p.imageUrl||""});setError("");setMessage("");window.scrollTo({top:0,behavior:"smooth"});}
+ function resetForm(){setEditingId(null);setForm(emptyForm);}
+ async function saveProduct(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setError("");setMessage("");setBusy(true);
+  try{const r=await fetch(endpoint,{method:editingId?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,price:Number(form.price),stock:Number(form.stock),id:editingId})});const d=await r.json();if(!r.ok){setError(d.error||"ذخیره محصول انجام نشد.");return;}if(editingId){setProducts(list=>list.map(p=>p.id===editingId?d.product:p));setMessage("تغییرات محصول ذخیره شد.");}else{setProducts(list=>[d.product,...list]);setMessage("محصول ثبت شد.");}resetForm();
+  }catch{setError("ارتباط با سرور برقرار نشد.");}finally{setBusy(false);}
+ }
+ async function deleteProduct(id:string){if(!window.confirm("این محصول برای همیشه حذف شود؟"))return;setError("");setMessage("");try{const r=await fetch(endpoint,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});const d=await r.json();if(!r.ok){setError(d.error||"حذف انجام نشد.");return;}setProducts(list=>list.filter(p=>p.id!==id));setMessage("محصول حذف شد.");}catch{setError("ارتباط با سرور برقرار نشد.");}}
+ function updatePending(key:string,field:keyof Omit<Pending,"key">,value:string){setPending(rows=>rows.map(row=>row.key===key?{...row,[field]:value}:row));}
+ async function savePending(){setError("");setMessage("");const invalid=pending.find(p=>p.name.trim().length<2||!Number.isSafeInteger(Number(p.price))||Number(p.price)<0||!Number.isSafeInteger(Number(p.stock))||Number(p.stock)<0);if(invalid){setError("نام، قیمت و موجودی همه بارکدهای اسکن‌شده را کامل کنید.");return;}setBusy(true);try{const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({products:pending.map(({key,...p})=>({...p,price:Number(p.price),stock:Number(p.stock)}))})});const d=await r.json();if(!r.ok){setError(d.error||"ثبت گروهی انجام نشد.");return;}setPending([]);setMessage(d.created+" محصول ثبت شد؛ "+d.skipped+" مورد تکراری رد شد.");await refresh();}catch{setError("ارتباط با سرور برقرار نشد.");}finally{setBusy(false);}}
+ async function importSpreadsheet(file:File){setError("");setMessage("");setBusy(true);try{const book=XLSX.read(await file.arrayBuffer(),{type:"array"});const sheet=book.Sheets[book.SheetNames[0]];if(!sheet)throw Error("فایل خالی است.");const rows=XLSX.utils.sheet_to_json<Record<string,unknown>>(sheet,{defval:""});const pick=(row:Record<string,unknown>,keys:string[])=>{const values=new Map(Object.entries(row).map(([k,v])=>[k.trim().toLowerCase(),v]));for(const key of keys){const v=values.get(key.toLowerCase());if(v!==undefined)return v;}return "";};
+  const parsed=rows.map(row=>({name:String(pick(row,["نام محصول","نام","name","product"])).trim(),barcode:String(pick(row,["بارکد","کد کالا","barcode","ean"])).trim(),price:Number(String(pick(row,["قیمت (تومان)","قیمت","price"])).replace(/[,،]/g,""))||0,stock:Number(String(pick(row,["موجودی","تعداد","stock","quantity"])).replace(/[,،]/g,""))||0,category:String(pick(row,["دسته‌بندی","دسته بندی","category"])).trim(),description:String(pick(row,["توضیحات","شرح","description"])).trim(),imageUrl:String(pick(row,["تصویر (نشانی https)","تصویر","imageurl","image url"])).trim()})).filter(p=>p.name);
+  if(!parsed.length)throw Error("محصولی در فایل پیدا نشد؛ عنوان ستون‌ها را بررسی کنید.");if(parsed.length>500)throw Error("حداکثر ۵۰۰ محصول در هر نوبت مجاز است.");
+  const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({products:parsed})});const d=await r.json();if(!r.ok)throw Error(d.error||"ورود فایل انجام نشد.");setMessage(d.created+" محصول وارد شد؛ "+d.skipped+" مورد تکراری رد شد.");await refresh();
+ }catch(err){setError(err instanceof Error?err.message:"فایل قابل خواندن نیست.");}finally{setBusy(false);}}
+ function downloadTemplate(){const s=XLSX.utils.aoa_to_sheet(templateRows);const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,s,"محصولات");XLSX.writeFile(b,"قالب-ورود-محصولات-DENASIL.xlsx");}
+ return <div className="product-manager">
+  {canEdit&&<>
+   <section className="business-form product-form"><h2>ورود گروهی محصولات با اکسل</h2><p>فایل Excel یا CSV شامل نام، بارکد، قیمت، موجودی، دسته‌بندی، توضیحات و نشانی تصویر باشد.</p><div className="bulk-actions"><button type="button" onClick={downloadTemplate}>دریافت فایل نمونه اکسل</button><label className="file-import">انتخاب فایل اکسل یا CSV<input type="file" accept=".xlsx,.xls,.csv" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void importSpreadsheet(f);e.currentTarget.value="";}}/></label></div><small>حداکثر ۵۰۰ محصول در هر بار ورود؛ بارکد تکراری دوباره ثبت نمی‌شود.</small></section>
+   <form className="business-form product-form" onSubmit={saveProduct}><h2>{editingId?"ویرایش محصول":"افزودن محصول جدید"}</h2><label>بارکد</label><div className="barcode-row"><input dir="ltr" value={form.barcode} onChange={e=>setForm(f=>({...f,barcode:e.target.value}))} placeholder="بارکد را وارد یا اسکن کنید"/><button type="button" onClick={scanning?stopCamera:startCamera}>{scanning?"توقف اسکن":"📷 اسکن بارکد"}</button><button type="button" disabled={lookupBusy} onClick={lookupBarcode}>{lookupBusy?"جستجو...":"یافتن مشخصات کالا"}</button></div>
+    {scanning&&<div className="scanner-box"><video ref={videoRef} playsInline muted/><p>بارکدها را یکی پس از دیگری اسکن کنید.</p><button type="button" onClick={stopCamera}>پایان اسکن</button></div>}
+    <label>نام محصول</label><input required minLength={2} maxLength={160} value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="مثلاً شیر کم‌چرب یک لیتری"/>
+    <div className="product-fields"><div><label>قیمت (تومان)</label><input required type="number" min="0" value={form.price} onChange={e=>setForm(f=>({...f,price:e.target.value}))}/></div><div><label>موجودی</label><input required type="number" min="0" value={form.stock} onChange={e=>setForm(f=>({...f,stock:e.target.value}))}/></div></div>
+    <label>دسته‌بندی</label><input maxLength={80} value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))} placeholder="مثلاً لبنیات، نوشیدنی، شوینده"/>
+    <label>نشانی تصویر کالا (HTTPS)</label><input dir="ltr" value={form.imageUrl} onChange={e=>setForm(f=>({...f,imageUrl:e.target.value}))} placeholder="https://..."/>
+    {form.imageUrl&&<img className="product-image-preview" src={form.imageUrl} alt="پیش‌نمایش محصول"/>}
+    <label>توضیحات</label><textarea rows={3} maxLength={1000} value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))}/>
+    <div className="bulk-actions"><button type="submit" disabled={busy}>{busy?"در حال ذخیره...":editingId?"ذخیره تغییرات":"ثبت محصول"}</button>{editingId&&<button type="button" onClick={resetForm}>لغو ویرایش</button>}</div>
+   </form>
+   {pending.length>0&&<section className="business-form product-form"><div className="section-head"><h2>صف بارکدهای اسکن‌شده</h2><span className="badge">{pending.length} مورد</span></div>{pending.map(row=><div className="scan-pending" key={row.key}><b dir="ltr">{row.barcode}</b><input placeholder="نام محصول" value={row.name} onChange={e=>updatePending(row.key,"name",e.target.value)}/><input placeholder="قیمت" type="number" min="0" value={row.price} onChange={e=>updatePending(row.key,"price",e.target.value)}/><input placeholder="موجودی" type="number" min="0" value={row.stock} onChange={e=>updatePending(row.key,"stock",e.target.value)}/><input placeholder="دسته‌بندی" value={row.category} onChange={e=>updatePending(row.key,"category",e.target.value)}/><button type="button" onClick={()=>setPending(rows=>rows.filter(p=>p.key!==row.key))}>حذف از صف</button></div>)}<button type="button" disabled={busy} onClick={savePending}>ثبت همه محصولات اسکن‌شده</button></section>}
+  </>}
+  {error&&<div className="form-error">{error}</div>}{message&&<div className="success-message">{message}</div>}
+  <section className="product-list"><div className="section-head"><h2>فهرست محصولات</h2><span className="badge">{products.length} محصول</span></div>
+   {products.length===0?<p>هنوز محصولی ثبت نشده است.</p>:products.map(p=><article className="product-row product-row-extended" key={p.id}>{p.imageUrl&&<img src={p.imageUrl} alt="" className="product-thumb"/>}<div className="product-main"><b>{p.name}</b><small dir="ltr">{p.barcode||"بدون بارکد"}</small>{p.category&&<small>دسته‌بندی: {p.category}</small>}</div><span>{p.price.toLocaleString("fa-IR")} تومان</span><span>موجودی: {p.stock.toLocaleString("fa-IR")}</span>{canEdit&&<button type="button" onClick={()=>beginEdit(p)}>ویرایش</button>}{canDelete&&<button type="button" className="remove-pending" onClick={()=>void deleteProduct(p.id)}>حذف</button>}</article>)}
+  </section>
+  <p className="product-note">جست‌وجوی مشخصات از بانک عمومی Open Food Facts انجام می‌شود و پوشش کالاهای ایرانی کامل نیست؛ اطلاعات پیشنهادی را پیش از ذخیره بررسی کنید. اسکن دوربین نیازمند مرورگر سازگار و HTTPS است.</p>
+ </div>;
 }
