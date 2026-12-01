@@ -12,7 +12,8 @@ const templateRows=[columns,["شیر کم‌چرب یک لیتری","62600000000
 const emptyForm={name:"",barcode:"",price:"0",salePrice:"",stock:"0",lowStockThreshold:"5",category:"",description:"",imageUrl:""};
 
 export default function ProductManager({websiteId,initialProducts,canEdit,canDelete}:Props){
- const [products,setProducts]=useState(initialProducts);\n const [search,setSearch]=useState("");const [stockFilter,setStockFilter]=useState("all");const [categoryFilter,setCategoryFilter]=useState("all");
+ const [products,setProducts]=useState(initialProducts);
+ const [search,setSearch]=useState("");const [stockFilter,setStockFilter]=useState("all");const [categoryFilter,setCategoryFilter]=useState("all");
  const [form,setForm]=useState(emptyForm);
  const [editingId,setEditingId]=useState<string|null>(null);
  const [message,setMessage]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
@@ -54,7 +55,10 @@ export default function ProductManager({websiteId,initialProducts,canEdit,canDel
   if(!parsed.length)throw Error("محصولی در فایل پیدا نشد؛ عنوان ستون‌ها را بررسی کنید.");if(parsed.length>500)throw Error("حداکثر ۵۰۰ محصول در هر نوبت مجاز است.");
   const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({products:parsed})});const d=await r.json();if(!r.ok)throw Error(d.error||"ورود فایل انجام نشد.");setMessage(d.created+" محصول وارد شد؛ "+d.skipped+" مورد تکراری رد شد.");await refresh();
  }catch(err){setError(err instanceof Error?err.message:"فایل قابل خواندن نیست.");}finally{setBusy(false);}}
- function downloadTemplate(){const s=XLSX.utils.aoa_to_sheet(templateRows);const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,s,"محصولات");XLSX.writeFile(b,"قالب-ورود-محصولات-DENASIL.xlsx");}\n const categories=Array.from(new Set(products.map(p=>p.category).filter((v):v is string=>Boolean(v))));\n const visibleProducts=products.filter(p=>(!search||p.name.toLowerCase().includes(search.toLowerCase())||(p.barcode||"").includes(search))&&(categoryFilter==="all"||p.category===categoryFilter)&&(stockFilter==="all"||(stockFilter==="low"&&p.stock<=p.lowStockThreshold)||(stockFilter==="out"&&p.stock===0)));\n const lowStockProducts=products.filter(p=>p.stock<=p.lowStockThreshold);
+ function downloadTemplate(){const s=XLSX.utils.aoa_to_sheet(templateRows);const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,s,"محصولات");XLSX.writeFile(b,"قالب-ورود-محصولات-DENASIL.xlsx");}
+ const categories=Array.from(new Set(products.map(p=>p.category).filter((v):v is string=>Boolean(v))));
+ const visibleProducts=products.filter(p=>(!search||p.name.toLowerCase().includes(search.toLowerCase())||(p.barcode||"").includes(search))&&(categoryFilter==="all"||p.category===categoryFilter)&&(stockFilter==="all"||(stockFilter==="low"&&p.stock<=p.lowStockThreshold)||(stockFilter==="out"&&p.stock===0)));
+ const lowStockProducts=products.filter(p=>p.stock<=p.lowStockThreshold);
  return <div className="product-manager">
   {canEdit&&<>
    <section className="business-form product-form"><h2>ورود گروهی محصولات با اکسل</h2><p>فایل Excel یا CSV شامل نام، بارکد، قیمت، موجودی، دسته‌بندی، توضیحات و نشانی تصویر باشد.</p><div className="bulk-actions"><button type="button" onClick={downloadTemplate}>دریافت فایل نمونه اکسل</button><label className="file-import">انتخاب فایل اکسل یا CSV<input type="file" accept=".xlsx,.xls,.csv" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void importSpreadsheet(f);e.currentTarget.value="";}}/></label></div><small>حداکثر ۵۰۰ محصول در هر بار ورود؛ بارکد تکراری دوباره ثبت نمی‌شود.</small></section>
