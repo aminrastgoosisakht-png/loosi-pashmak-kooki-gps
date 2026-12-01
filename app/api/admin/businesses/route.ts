@@ -4,6 +4,7 @@ import {randomBytes} from "crypto";
 import {cookies} from "next/headers";
 import {prisma} from "@/lib/prisma";
 import {SESSION_COOKIE,verifySession} from "@/lib/auth";
+import { getSiteTemplate } from "@/lib/site-templates";
 
 export async function POST(request:Request){
  try{
@@ -13,7 +14,7 @@ export async function POST(request:Request){
   if(!session.sub||!["SUPER_ADMIN","PLATFORM_SUPPORT"].includes(String(session.role)))return NextResponse.json({error:"دسترسی غیرمجاز است."},{status:403});
   const body=await request.json();
   const name=String(body.name??"").trim(); const email=String(body.email??"").trim().toLowerCase();
-  const category=String(body.category??"").trim(); const phone=String(body.phone??"").trim();
+  const category=String(body.category??"").trim(); const phone=String(body.phone??"").trim(); const templateId=String(body.templateId??"corporate");
   if(name.length<2||name.length>120||!/^\S+@\S+\.\S+$/.test(email))return NextResponse.json({error:"نام کسب‌وکار و ایمیل معتبر مدیر را وارد کنید."},{status:400});
   if(await prisma.user.findUnique({where:{email}}))return NextResponse.json({error:"این ایمیل قبلاً در سامانه ثبت شده است."},{status:409});
   const base=name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"business";
@@ -25,7 +26,7 @@ export async function POST(request:Request){
    const business=await tx.business.create({data:{name,slug,category:category||null,phone:phone||null}});
    const user=await tx.user.create({data:{email,name:"مدیر "+name,passwordHash,platformRole:"CUSTOMER"}});
    await tx.businessUser.create({data:{userId:user.id,businessId:business.id,role:"OWNER"}});
-   await tx.website.create({data:{businessId:business.id,title:name,slug:"site-"+slug,status:"DRAFT"}});
+   await tx.website.create({data:{businessId:business.id,title:name,slug:"site-"+slug,templateId,status:"DRAFT"}});
    return {businessId:business.id,userId:user.id};
   });
   return NextResponse.json({ok:true,...created,loginEmail:email,initialPassword,message:"حساب مدیر مشتری ساخته شد. رمز اولیه فقط همین یک‌بار نمایش داده می‌شود؛ آن را امن به مشتری تحویل دهید."},{status:201});
