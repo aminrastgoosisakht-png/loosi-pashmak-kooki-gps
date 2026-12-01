@@ -1,7 +1,30 @@
-# loosi&pashmak&kooki
+# DENASIL
+اکوسیستم هوشمند کسب‌وکارها
 
-Initial Android milestone: a native Android app shell with a map that requests location permission and displays the phone's current GPS/network position. Map tiles require internet access.
+DENASIL پلتفرمی برای ایجاد، مدیریت و توسعه وب‌سایت‌ها و ابزارهای دیجیتال کسب‌وکارهاست.
 
-Important: this version displays the phone location only. It does not locate a bird or communicate with a tracking device. A later hardware milestone must define the radio/network protocol, battery, antenna and safe attachment method. Do not attach a prototype to a bird before an avian veterinarian reviews its weight and attachment safety.
+## وضعیت
+این مخزن از پروژه آزمایشی ردیاب پرندگان به پروژه DENASIL تبدیل شده است. این commit اسکلت اولیه رابط کاربری فارسی و راست‌چین را ثبت می‌کند؛ هنوز نسخه آماده بهره‌برداری یا سرویس میزبانی‌شده نیست.
 
-To build, run the Build Android APK workflow in GitHub Actions. Download the loosi-pashmak-kooki-apk artifact and extract the APK from its ZIP.
+## فناوری
+- Next.js 15
+- React 19
+- TypeScript
+- CSS
+- آماده توسعه اتصال PostgreSQL و Prisma
+
+## اجرا
+1. Node.js نسخه 20 یا بالاتر نصب کنید.
+2. دستور `npm install` را اجرا کنید.
+3. دستور `npm run dev` را اجرا کنید.
+4. در مرورگر `http://localhost:3000` را باز کنید.
+
+## مسیر توسعه
+1. احراز هویت و پنل مرکزی امن
+2. مدیریت کسب‌وکارها و حساب مدیر مشتری
+3. پنل اختصاصی هر کسب‌وکار
+4. موتور قالب و مدیریت محتوای سایت
+5. انتشار، دامنه و ماژول‌های تجاری
+
+## زبان
+رابط پیش‌فرض فارسی و راست‌چین است. ساختار برای افزودن زبان‌های دیگر در آینده قابل توسعه خواهد بود.
