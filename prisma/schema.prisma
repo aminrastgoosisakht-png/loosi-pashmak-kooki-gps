@@ -69,7 +69,10 @@ model Website {
   businessId String
   title      String
   slug       String        @unique
+  templateId String        @default("corporate")
+  content    Json?
   status     WebsiteStatus @default(DRAFT)
+  publishedAt DateTime?
   business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
