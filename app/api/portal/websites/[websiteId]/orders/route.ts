@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { OrderStatus } from "@prisma/client";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
@@ -20,8 +21,9 @@ export async function GET(_request:Request,context:{params:Promise<{websiteId:st
 }
 export async function PATCH(request:Request,context:{params:Promise<{websiteId:string}>}){
  try{const {websiteId}=await context.params;const result=await access(websiteId);if("error"in result)return NextResponse.json({error:result.error},{status:result.status});
- const body=await request.json();const id=String(body.id||"");const status=String(body.status||"");
- if(!id||!["CONFIRMED","PREPARING","DELIVERED","CANCELLED"].includes(status))return NextResponse.json({error:"وضعیت سفارش معتبر نیست."},{status:400});
+ const body=await request.json();const id=String(body.id||"");const requestedStatus=String(body.status||"");
+ if(!id||!["CONFIRMED","PREPARING","DELIVERED","CANCELLED"].includes(requestedStatus))return NextResponse.json({error:"وضعیت سفارش معتبر نیست."},{status:400});
+ const status=requestedStatus as OrderStatus;
  const updated=await prisma.$transaction(async tx=>{
   const order=await tx.storeOrder.findFirst({where:{id,websiteId,businessId:result.businessId},include:{items:true}});
   if(!order)throw new Error("NOT_FOUND");
