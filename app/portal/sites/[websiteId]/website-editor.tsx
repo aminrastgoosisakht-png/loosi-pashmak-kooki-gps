@@ -12,6 +12,8 @@ export default function WebsiteEditor({ websiteId, initial, templates }: Props) 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishedUrl, setPublishedUrl] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage(""); setError("");
     try {
@@ -24,6 +26,7 @@ export default function WebsiteEditor({ websiteId, initial, templates }: Props) 
     } catch { setError("ارتباط با سرور برقرار نشد."); }
     finally { setBusy(false); }
   }
+  async function publish() { setPublishing(true); setError(""); setMessage(""); try { const response = await fetch("/api/portal/websites/" + websiteId + "/publish", { method: "POST" }); const data = await response.json(); if (!response.ok) setError(data.error || "انتشار انجام نشد."); else { setPublishedUrl(data.url); setMessage("وب‌سایت منتشر شد."); } } catch { setError("ارتباط با سرور برقرار نشد."); } finally { setPublishing(false); } }
   return <form className="business-form website-editor" onSubmit={submit}>
     <label>عنوان وب‌سایت</label><input required maxLength={100} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/>
     <label>قالب سایت</label><select value={form.templateId} onChange={e=>setForm({...form,templateId:e.target.value})}>{templates.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select>
@@ -31,6 +34,6 @@ export default function WebsiteEditor({ websiteId, initial, templates }: Props) 
     <label>توضیحات کسب‌وکار</label><textarea rows={5} maxLength={1200} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
     <label>شماره تماس نمایشی</label><input maxLength={40} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/>
     {error && <div className="form-error">{error}</div>}{message && <div className="success-message">{message}</div>}
-    <button disabled={busy}>{busy ? "در حال ذخیره..." : "ذخیره تغییرات"}</button>
+    <button disabled={busy}>{busy ? "در حال ذخیره..." : "ذخیره تغییرات"}</button><button type="button" className="publish-button" disabled={publishing} onClick={publish}>{publishing ? "در حال انتشار..." : "انتشار عمومی وب‌سایت"}</button>{publishedUrl && <a className="published-link" href={publishedUrl} target="_blank" rel="noreferrer">مشاهده وب‌سایت منتشرشده ←</a>}
   </form>;
 }
