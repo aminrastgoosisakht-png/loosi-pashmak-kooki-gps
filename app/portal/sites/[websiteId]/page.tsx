@@ -5,6 +5,7 @@ import { SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { siteTemplates } from "@/lib/site-templates";
 import WebsiteEditor from "./website-editor";
+import { moduleTitles, type SiteModule } from "@/lib/industry-config";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +27,10 @@ export default async function WebsiteEditPage({ params }: { params: Promise<{ we
   if (!website) notFound();
 
   const content = (website.content && typeof website.content === "object" ? website.content : {}) as { heroTitle?: string; description?: string; phone?: string };
-  return <main className="admin-page">
+  const modules = website.enabledModules as SiteModule[];\n  return <main className="admin-page">
     <header className="admin-header"><Link href="/portal" className="brand-mark">D</Link><div><b>DENASIL</b><small>ویرایش وب‌سایت</small></div><Link href="/portal">بازگشت به پنل</Link></header>
     <section className="admin-welcome"><span className="eyebrow">WEBSITE CONTENT EDITOR</span><h1>ویرایش وب‌سایت {website.title}</h1><p>اطلاعات را تغییر دهید و پیش‌نمایش را بررسی کنید. سایت تا زمان انتشار عمومی نیست.</p></section>
-    <div className="portal-actions"><Link href={"/portal/sites/"+website.id+"/products"} className="portal-action">مدیریت محصولات و اسکن بارکد ←</Link><Link href={"/portal/sites/"+website.id+"/orders"} className="portal-action">مدیریت سفارش‌ها ←</Link></div><WebsiteEditor websiteId={website.id} initial={{ title: website.title, templateId: website.templateId, heroTitle: content.heroTitle || website.title, description: content.description || website.business.description || "به وب‌سایت ما خوش آمدید.", phone: content.phone || website.business.phone || "" }} templates={siteTemplates.map(t=>({id:t.id,title:t.title}))} />
+    <section className="admin-note"><h2>نوع کسب‌وکار: {website.industryType}</h2><p>امکانات فعال این وب‌سایت:</p><div className="portal-actions">{modules.map(module=><span className="portal-action" key={module}>{moduleTitles[module]}</span>)}</div></section><div className="portal-actions">{modules.includes("PRODUCTS")&&<Link href={"/portal/sites/"+website.id+"/products"} className="portal-action">مدیریت محصولات و اسکن بارکد ←</Link>}{modules.includes("ORDERS")&&<Link href={"/portal/sites/"+website.id+"/orders"} className="portal-action">مدیریت سفارش‌ها ←</Link>}</div><WebsiteEditor websiteId={website.id} initial={{ title: website.title, templateId: website.templateId, heroTitle: content.heroTitle || website.title, description: content.description || website.business.description || "به وب‌سایت ما خوش آمدید.", phone: content.phone || website.business.phone || "" }} templates={siteTemplates.map(t=>({id:t.id,title:t.title}))} />
     <div className="admin-note"><h2>وضعیت انتشار: {website.status === "PUBLISHED" ? "منتشرشده" : "پیش‌نویس"}</h2><p>نشانی آزمایشی: /s/{website.slug} — این نشانی تا قبل از انتشار عمومی قابل مشاهده نیست.</p></div>
   </main>;
 }
