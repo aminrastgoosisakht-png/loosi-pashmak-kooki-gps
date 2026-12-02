@@ -214,5 +214,5 @@ model CustomerRequest {
   updatedAt   DateTime             @updatedAt
 
   @@index([businessId, status, createdAt])
-  @@index([websiteId, type, createdAt])
+  @@index([websiteId, type, createdAt])\n  @@index([websiteId, customerPhone, createdAt])
 }
