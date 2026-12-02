@@ -5,6 +5,7 @@ on:
       - denasil/talaadis-preview
     paths:
       - 'public/talaadis-preview.html'
+      - 'public/index.html'
       - '.github/workflows/talaadis-pages-preview.yml'
   workflow_dispatch:
 permissions:
