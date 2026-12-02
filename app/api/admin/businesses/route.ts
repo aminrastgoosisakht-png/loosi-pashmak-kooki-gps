@@ -27,12 +27,13 @@ export async function POST(request: Request) {
     const category=industryOptions.find(item=>item.id===industryType)?.title ?? "عمومی";
     const base=name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"business";
     let slug=base; let suffix=1; while(await prisma.business.findUnique({where:{slug}})){slug=base+"-"+suffix++;}
+    const websiteSlug = "site-" + slug + "-" + randomBytes(3).toString("hex");
     const initialPassword=randomBytes(12).toString("base64url"); const passwordHash=await bcrypt.hash(initialPassword,12);
     const created=await prisma.$transaction(async tx=>{
       const business=await tx.business.create({data:{name,slug,category,phone:phone||null}});
       const user=await tx.user.create({data:{email,name:"مدیر "+name,passwordHash,platformRole:"CUSTOMER"}});
       await tx.businessUser.create({data:{userId:user.id,businessId:business.id,role:"OWNER"}});
-      const website=await tx.website.create({data:{businessId:business.id,title:name,slug:"site-"+slug,templateId,industryType,enabledModules:getDefaultModules(industryType),status:"DRAFT"}});
+      const website=await tx.website.create({data:{businessId:business.id,title:name,slug:websiteSlug,templateId,industryType,enabledModules:getDefaultModules(industryType),status:"DRAFT"}});
       return {businessId:business.id,userId:user.id,websiteId:website.id,industryType,enabledModules:website.enabledModules};
     });
     return NextResponse.json({ok:true,...created,loginEmail:email,initialPassword,message:"حساب مدیر مشتری ساخته شد. رمز اولیه فقط همین یک‌بار نمایش داده می‌شود؛ آن را امن به مشتری تحویل دهید."},{status:201});
