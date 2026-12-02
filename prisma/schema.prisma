@@ -133,6 +133,8 @@ model Website {
   industryType IndustryType @default(GENERAL)
   enabledModules SiteModule[] @default([CONTENT])
   content    Json?
+  previewTokenHash String? @unique
+  previewExpiresAt DateTime?
   privacyPolicyUrl String?
   status     WebsiteStatus @default(DRAFT)
   publishedAt DateTime?
