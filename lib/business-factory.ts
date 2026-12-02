@@ -28,19 +28,19 @@ export function getBusinessFactoryPreset(industryType: IndustryType): BusinessFa
   };
 }
 
-export function buildStarterWebsiteContent(businessName: string) {
+export function buildStarterWebsiteContent(businessName: string, details?: { description?: string; phone?: string; address?: string; offerings?: string[] }) {
   const name = businessName.trim();
   return {
     schemaVersion: 1,
     locale: "fa",
     direction: "rtl",
     heroTitle: name,
-    description: "",
-    phone: "",
-    address: "",
+    description: details?.description?.trim() ?? "",
+    phone: details?.phone?.trim() ?? "",
+    address: details?.address?.trim() ?? "",
     socialLinks: [],
     gallery: [],
-    services: [],
+    services: (details?.offerings ?? []).slice(0, 20).map((title) => ({ title: title.trim() })).filter((item) => item.title.length > 0),
     courses: [],
     setupStatus: "NEEDS_OWNER_CONTENT",
     setupChecklist: {
@@ -58,6 +58,10 @@ export function validateBusinessFactoryInput(input: {
   name: unknown;
   industryType: unknown;
   templateId?: unknown;
+  description?: unknown;
+  phone?: unknown;
+  address?: unknown;
+  offerings?: unknown;
 }) {
   const name = typeof input.name === "string" ? input.name.trim() : "";
   const industryType = String(input.industryType ?? "") as IndustryType;
@@ -68,5 +72,11 @@ export function validateBusinessFactoryInput(input: {
   if (name.length < 2 || name.length > 120) return { ok: false as const, error: "نام کسب‌وکار باید بین ۲ تا ۱۲۰ نویسه باشد." };
   if (!preset || !templateId || !getSiteTemplate(templateId)) return { ok: false as const, error: "نوع فعالیت یا قالب انتخاب‌شده معتبر نیست." };
   if (industryType === "CLINIC") return { ok: false as const, error: "امکانات کلینیک و داده‌های سلامت تا تکمیل ارزیابی حقوقی و امنیتی غیرفعال هستند." };
-  return { ok: true as const, name, industryType, templateId, preset };
+  const description = typeof input.description === "string" ? input.description.trim() : "";
+  const phone = typeof input.phone === "string" ? input.phone.trim() : "";
+  const address = typeof input.address === "string" ? input.address.trim() : "";
+  const offeringsText = typeof input.offerings === "string" ? input.offerings : "";
+  if (description.length > 1000 || phone.length > 40 || address.length > 300 || offeringsText.length > 2000) return { ok: false as const, error: "یکی از اطلاعات معرفی بیش از حد طولانی است." };
+  const offerings = offeringsText.split(/\\r?\\n|,/).map((item) => item.trim()).filter(Boolean).slice(0, 20);
+  return { ok: true as const, name, industryType, templateId, preset, description, phone, address, offerings };
 }
