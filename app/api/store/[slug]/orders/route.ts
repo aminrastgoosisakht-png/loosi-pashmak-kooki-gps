@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request, context: { params: Promise<{ slug: string }> }) {
   try {
+    const contentType = request.headers.get("content-type") || "";
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (!contentType.toLowerCase().includes("application/json")) return NextResponse.json({ error: "نوع درخواست معتبر نیست." }, { status: 415 });
+    if (contentLength > 32 * 1024) return NextResponse.json({ error: "حجم اطلاعات سفارش بیش از حد مجاز است." }, { status: 413 });
     const { slug } = await context.params;
     const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED", templateId: "store" }, select: { id: true, businessId: true } });
     if (!website) return NextResponse.json({ error: "فروشگاه پیدا نشد یا هنوز منتشر نشده است." }, { status: 404 });
@@ -39,7 +44,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
         const changed = await tx.product.updateMany({ where: { id: line.product.id, businessId: website.businessId, stock: { gte: line.quantity } }, data: { stock: { decrement: line.quantity } } });
         if (!changed.count) throw new Error("INSUFFICIENT_STOCK:" + line.product.name);
       }
-      const orderNumber = "DN" + Date.now().toString().slice(-9) + Math.floor(Math.random() * 90 + 10);
+      const orderNumber = "DN" + randomBytes(8).toString("hex").toUpperCase();
       return tx.storeOrder.create({ data: {
         businessId: website.businessId, websiteId: website.id, orderNumber, customerName, customerPhone, deliveryAddress, note: note || null,
         subtotal, total: subtotal,
