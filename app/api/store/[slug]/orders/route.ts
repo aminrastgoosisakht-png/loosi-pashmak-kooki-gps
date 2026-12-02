@@ -59,7 +59,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     }
     if ([...quantities.values()].some(q => q > 99)) return NextResponse.json({ error: "حداکثر تعداد هر کالا ۹۹ عدد است." }, { status: 400 });
     const order = await prisma.$transaction(async tx => {
-      const previous = await tx.storeOrder.findUnique({ where: { idempotencyKey } });
+      const previous = await tx.storeOrder.findUnique({ where: { websiteId_idempotencyKey: { websiteId: website.id, idempotencyKey } } });
       if (previous) return previous;
       const ids = [...quantities.keys()];
       const products = await tx.product.findMany({ where: { id: { in: ids }, businessId: website.businessId, isActive: true } });
@@ -86,7 +86,9 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     return NextResponse.json({ ok: true, order: { orderNumber: order.orderNumber, total: order.total } }, { status: 201 });
   } catch (error) {
     if (idempotencyKey && error && typeof error === "object" && "code" in error && error.code === "P2002") {
-      const previous = await prisma.storeOrder.findUnique({ where: { idempotencyKey }, select: { orderNumber: true, total: true } });
+      const { slug: retrySlug } = await context.params;
+      const retryWebsite = await prisma.website.findFirst({ where: { slug: retrySlug, status: "PUBLISHED", templateId: "store" }, select: { id: true } });
+      const previous = retryWebsite ? await prisma.storeOrder.findFirst({ where: { websiteId: retryWebsite.id, idempotencyKey }, select: { orderNumber: true, total: true } }) : null;
       if (previous) return NextResponse.json({ ok: true, order: previous, repeated: true }, { status: 200 });
     }
     const message = error instanceof Error ? error.message : "";
