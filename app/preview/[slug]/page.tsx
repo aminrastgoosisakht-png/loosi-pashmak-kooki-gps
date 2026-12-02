@@ -22,12 +22,12 @@ export default async function BusinessPreviewPage({
   const website = await prisma.website.findUnique({
     where: { slug },
     select: {
-      id: true, title: true, slug: true, templateId: true, industryType: true,
+      id: true, title: true, slug: true, templateId: true, industryType: true, status: true,
       content: true, previewTokenHash: true, previewExpiresAt: true,
       business: { select: { name: true, category: true } },
     },
   });
-  if (!website?.previewTokenHash || !website.previewExpiresAt || website.previewExpiresAt <= new Date()) notFound();
+  if (!website?.previewTokenHash || !website.previewExpiresAt || website.previewExpiresAt <= new Date() || website.status === "PUBLISHED" || website.status === "SUSPENDED") notFound();
 
   const suppliedHash = createHash("sha256").update(token).digest();
   const storedHash = Buffer.from(website.previewTokenHash, "hex");
