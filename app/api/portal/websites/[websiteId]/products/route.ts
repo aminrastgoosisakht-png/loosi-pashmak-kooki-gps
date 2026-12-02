@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/lib/request-body";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
@@ -66,7 +67,9 @@ export async function POST(request: Request, context: { params: Promise<{ websit
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
     if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ثبت محصول ندارید." }, { status: 403 });
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 512 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     if (Array.isArray(body.products)) {
       if (body.products.length < 1 || body.products.length > 500) return NextResponse.json({ error: "در هر نوبت بین ۱ تا ۵۰۰ محصول وارد کنید." }, { status: 400 });
       const products = body.products.map(validateProduct);
@@ -95,7 +98,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
     if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ویرایش محصول ندارید." }, { status: 403 });
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 512 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const id = String(body.id || "");
     if (!id) return NextResponse.json({ error: "شناسه محصول مشخص نیست." }, { status: 400 });
     const productData = validateProduct(body);
@@ -116,7 +121,9 @@ export async function DELETE(request: Request, context: { params: Promise<{ webs
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
     if (!["OWNER", "ADMIN"].includes(result.role)) return NextResponse.json({ error: "فقط مالک یا مدیر می‌تواند محصول را حذف کند." }, { status: 403 });
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 512 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const id = String(body.id || "");
     if (!id) return NextResponse.json({ error: "شناسه محصول مشخص نیست." }, { status: 400 });
     const deleted = await prisma.product.deleteMany({ where: { id, businessId: result.businessId } });
