@@ -25,6 +25,11 @@ export default async function WebsiteEditPage({ params }: { params: Promise<{ we
     include: { business: true }
   });
   if (!website) notFound();
+  const membership = await prisma.businessUser.findUnique({
+    where: { userId_businessId: { userId, businessId: website.businessId } },
+    select: { role: true }
+  });
+  if (!membership || !["OWNER", "ADMIN", "EDITOR"].includes(membership.role)) notFound();
 
   const content = (website.content && typeof website.content === "object" ? website.content : {}) as { heroTitle?: string; description?: string; phone?: string };
   const modules = website.enabledModules as SiteModule[];
