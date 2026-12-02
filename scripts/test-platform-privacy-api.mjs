@@ -30,6 +30,14 @@ async function main(){
   if(customers.status!==401)throw new Error("Platform admin must be blocked from customer CRM API; received "+customers.status);
   const detail=await fetch(baseUrl+"/api/portal/websites/"+website.id+"/customers/detail?phone=09120000000",{headers});
   if(detail.status!==401)throw new Error("Platform admin must be blocked from customer detail API; received "+detail.status);
+  for (const endpoint of ["customers","orders","requests","products","inventory"]) {
+   const response=await fetch(baseUrl+"/api/portal/websites/"+website.id+"/"+endpoint,{headers});
+   if(response.status!==401&&response.status!==403)throw new Error("Platform admin must be blocked from "+endpoint+" API; received "+response.status);
+  }
+  const websiteMutation=await fetch(baseUrl+"/api/portal/websites/"+website.id,{method:"PATCH",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({title:"Unauthorized edit"})});
+  if(websiteMutation.status!==401&&websiteMutation.status!==403)throw new Error("Platform admin must be blocked from tenant website mutation; received "+websiteMutation.status);
+  const publish=await fetch(baseUrl+"/api/portal/websites/"+website.id+"/publish",{method:"POST",headers});
+  if(publish.status!==401&&publish.status!==403)throw new Error("Platform admin must be blocked from tenant website publishing; received "+publish.status);
   const create=await fetch(baseUrl+"/api/admin/businesses",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({name:"CI Invite Only Business "+suffix,industryType:"SERVICES",templateId:"corporate"})});
   if(create.status!==201)throw new Error("Privacy-safe business creation failed: "+create.status+" "+await create.text());
   const created=await create.json();
