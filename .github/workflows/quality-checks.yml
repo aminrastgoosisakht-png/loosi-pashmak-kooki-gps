@@ -53,6 +53,8 @@ jobs:
         run: npm run test:db
       - name: آزمون پایگاه داده درخواست‌ها و رزروها
         run: npm run test:requests
+      - name: آزمون پایگاه داده پرونده مشتریان
+        run: npm run test:customers
       - name: آزمون ساخت امن حساب مدیر مرکزی
         run: npm run test:admin-bootstrap
       - name: بررسی TypeScript
