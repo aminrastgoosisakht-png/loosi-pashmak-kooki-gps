@@ -4,15 +4,34 @@ type Item={id:string;productName:string;quantity:number;unitPrice:number;lineTot
 type Order={id:string;orderNumber:string;customerName:string;customerPhone:string;deliveryAddress:string;note:string|null;status:string;total:number;createdAt:string;items:Item[]};
 const labels:Record<string,string>={NEW:"جدید",CONFIRMED:"تأییدشده",PREPARING:"در حال آماده‌سازی",DELIVERED:"تحویل‌شده",CANCELLED:"لغوشده"};
 export default function OrderManager({websiteId}:{websiteId:string}){
- const [orders,setOrders]=useState<Order[]>([]);const [busy,setBusy]=useState("");const [error,setError]=useState("");
- async function refresh(){const params=new URLSearchParams();if(dateFrom)params.set("from",dateFrom);if(dateTo)params.set("to",dateTo);if(statusFilter!=="ALL")params.set("status",statusFilter);const suffix=params.toString()?"?"+params.toString():"";const r=await fetch("/api/portal/websites/"+websiteId+"/orders"+suffix);const d=await r.json();if(!r.ok)throw Error(d.error||"دریافت سفارش‌ها ناموفق بود.");setOrders(d.orders);setStats(d.stats||{totalCount:d.orders.length,deliveredCount:0,deliveredRevenue:0,newCount:0,activeCount:0});}
- useEffect(()=>{void refresh().catch(e=>setError(e.message));},[websiteId,dateFrom,dateTo,statusFilter]);
- async function changeStatus(id:string,status:string){setBusy(id);setError("");try{const r=await fetch("/api/portal/websites/"+websiteId+"/orders",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status})});const d=await r.json();if(!r.ok)throw Error(d.error||"تغییر وضعیت انجام نشد.");await refresh();}catch(e){setError(e instanceof Error?e.message:"خطا");}finally{setBusy("");}}
+ const [orders,setOrders]=useState<Order[]>([]);
+ const [busy,setBusy]=useState("");
+ const [error,setError]=useState("");
  const [statusFilter,setStatusFilter]=useState("ALL");
- const [query,setQuery]=useState("");\n const [dateFrom,setDateFrom]=useState("");const [dateTo,setDateTo]=useState("");\n const [stats,setStats]=useState({totalCount:0,deliveredCount:0,deliveredRevenue:0,newCount:0,activeCount:0});
- const deliveredRevenue=orders.filter(o=>o.status==="DELIVERED").reduce((sum,o)=>sum+o.total,0);
- const newCount=orders.filter(o=>o.status==="NEW").length;
- const activeCount=orders.filter(o=>["CONFIRMED","PREPARING"].includes(o.status)).length;
+ const [query,setQuery]=useState("");
+ const [dateFrom,setDateFrom]=useState("");
+ const [dateTo,setDateTo]=useState("");
+ const [stats,setStats]=useState({totalCount:0,deliveredCount:0,deliveredRevenue:0,newCount:0,activeCount:0});
+ async function refresh(){
+  const params=new URLSearchParams();
+  if(dateFrom)params.set("from",dateFrom);
+  if(dateTo)params.set("to",dateTo);
+  if(statusFilter!=="ALL")params.set("status",statusFilter);
+  const suffix=params.toString()?"?"+params.toString():"";
+  const r=await fetch("/api/portal/websites/"+websiteId+"/orders"+suffix);
+  const d=await r.json();
+  if(!r.ok)throw Error(d.error||"دریافت سفارش‌ها ناموفق بود.");
+  setOrders(d.orders);setStats(d.stats||{totalCount:d.orders.length,deliveredCount:0,deliveredRevenue:0,newCount:0,activeCount:0});
+ }
+ useEffect(()=>{void refresh().catch(e=>setError(e.message));},[websiteId,dateFrom,dateTo,statusFilter]);
+ async function changeStatus(id:string,status:string){
+  setBusy(id);setError("");
+  try{
+   const r=await fetch("/api/portal/websites/"+websiteId+"/orders",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status})});
+   const d=await r.json();if(!r.ok)throw Error(d.error||"تغییر وضعیت انجام نشد.");
+   await refresh();
+  }catch(e){setError(e instanceof Error?e.message:"خطا");}finally{setBusy("");}
+ }
  const filtered=orders.filter(o=>(statusFilter==="ALL"||o.status===statusFilter)&&(!query||[o.orderNumber,o.customerName,o.customerPhone].some(v=>v.toLowerCase().includes(query.toLowerCase()))));
  function exportCsv(){
   const escape=(value:unknown)=>'"'+String(value??"").replace(/"/g,'""')+'"';
