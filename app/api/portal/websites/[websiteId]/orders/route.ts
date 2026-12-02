@@ -30,13 +30,34 @@ export async function GET(_request: Request, context: { params: Promise<{ websit
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
 
-    const orders = await prisma.storeOrder.findMany({
-      where: { businessId: result.businessId, websiteId },
-      include: { items: true },
-      orderBy: { createdAt: "desc" },
-      take: 200
-    });
-    return NextResponse.json({ orders });
+    const url = new URL(_request.url);
+    const from = url.searchParams.get("from") || "";
+    const to = url.searchParams.get("to") || "";
+    const status = url.searchParams.get("status") || "ALL";
+    const validDate = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00.000Z"));
+    if ((from && !validDate(from)) || (to && !validDate(to)) || (from && to && from > to)) {
+      return NextResponse.json({ error: "بازه تاریخ معتبر نیست." }, { status: 400 });
+    }
+    const statuses = ["NEW", "CONFIRMED", "PREPARING", "DELIVERED", "CANCELLED"];
+    if (status !== "ALL" && !statuses.includes(status)) return NextResponse.json({ error: "وضعیت سفارش معتبر نیست." }, { status: 400 });
+    const createdAt: { gte?: Date; lt?: Date } = {};
+    if (from) createdAt.gte = new Date(from + "T00:00:00.000Z");
+    if (to) { const until = new Date(to + "T00:00:00.000Z"); until.setUTCDate(until.getUTCDate() + 1); createdAt.lt = until; }
+    const where = {
+      businessId: result.businessId,
+      websiteId,
+      ...(status !== "ALL" ? { status: status as OrderStatus } : {}),
+      ...(from || to ? { createdAt } : {})
+    };
+    const [orders, totalCount, deliveredCount, deliveredRevenue, newCount, activeCount] = await Promise.all([
+      prisma.storeOrder.findMany({ where, include: { items: true }, orderBy: { createdAt: "desc" }, take: 200 }),
+      prisma.storeOrder.count({ where }),
+      prisma.storeOrder.count({ where: { ...where, status: "DELIVERED" } }),
+      prisma.storeOrder.aggregate({ where: { ...where, status: "DELIVERED" }, _sum: { total: true } }),
+      prisma.storeOrder.count({ where: { ...where, status: "NEW" } }),
+      prisma.storeOrder.count({ where: { ...where, status: { in: ["CONFIRMED", "PREPARING"] } } })
+    ]);
+    return NextResponse.json({ orders, stats: { totalCount, deliveredCount, deliveredRevenue: deliveredRevenue._sum.total || 0, newCount, activeCount } });
   } catch {
     return NextResponse.json({ error: "دریافت سفارش‌ها انجام نشد." }, { status: 500 });
   }
