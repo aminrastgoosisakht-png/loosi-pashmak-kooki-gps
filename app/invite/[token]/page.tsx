@@ -1,5 +1,5 @@
 "use client";
-import {FormEvent,useState} from "react";
+import {FormEvent,useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 export default function AcceptInvitation({params}:{params:Promise<{token:string}>}) {
  const [token,setToken]=useState("");
@@ -10,7 +10,7 @@ export default function AcceptInvitation({params}:{params:Promise<{token:string}
  const [error,setError]=useState("");
  const [busy,setBusy]=useState(false);
  const router=useRouter();
- useState(()=>{void params.then(p=>setToken(p.token));});
+ useEffect(()=>{let active=true;void params.then(p=>{if(active)setToken(p.token);});return()=>{active=false;};},[params]);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setError("");setBusy(true);
   try{
