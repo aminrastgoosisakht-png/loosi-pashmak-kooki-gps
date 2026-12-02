@@ -83,6 +83,10 @@ model User {
   name         String
   passwordHash String
   platformRole PlatformRole   @default(CUSTOMER)
+  privacyNoticeVersion String?
+  privacyNoticeAcceptedAt DateTime?
+  termsVersion String?
+  termsAcceptedAt DateTime?
   memberships  BusinessUser[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
