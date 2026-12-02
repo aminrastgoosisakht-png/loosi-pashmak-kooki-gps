@@ -16,7 +16,6 @@ export default function OrderManager({websiteId}:{websiteId:string}){
   const params=new URLSearchParams();
   if(dateFrom)params.set("from",dateFrom);
   if(dateTo)params.set("to",dateTo);
-  if(statusFilter!=="ALL")params.set("status",statusFilter);
   const suffix=params.toString()?"?"+params.toString():"";
   const r=await fetch("/api/portal/websites/"+websiteId+"/orders"+suffix);
   const d=await r.json();
