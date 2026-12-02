@@ -3,6 +3,7 @@ import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request, context: { params: Promise<{ slug: string }> }) {
+  let idempotencyKey = "";
   try {
     const contentType = request.headers.get("content-type") || "";
     const contentLengthHeader = request.headers.get("content-length");
@@ -39,6 +40,8 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     const { slug } = await context.params;
     const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED", templateId: "store" }, select: { id: true, businessId: true } });
     if (!website) return NextResponse.json({ error: "فروشگاه پیدا نشد یا هنوز منتشر نشده است." }, { status: 404 });
+    idempotencyKey = String(body.idempotencyKey || "").trim();
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) return NextResponse.json({ error: "شناسه یکتای سفارش معتبر نیست؛ صفحه را تازه‌سازی کنید." }, { status: 400 });
     const customerName = String(body.customerName || "").trim();
     const customerPhone = String(body.customerPhone || "").trim();
     const deliveryAddress = String(body.deliveryAddress || "").trim();
@@ -56,6 +59,8 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     }
     if ([...quantities.values()].some(q => q > 99)) return NextResponse.json({ error: "حداکثر تعداد هر کالا ۹۹ عدد است." }, { status: 400 });
     const order = await prisma.$transaction(async tx => {
+      const previous = await tx.storeOrder.findUnique({ where: { idempotencyKey } });
+      if (previous) return previous;
       const ids = [...quantities.keys()];
       const products = await tx.product.findMany({ where: { id: { in: ids }, businessId: website.businessId, isActive: true } });
       if (products.length !== ids.length) throw new Error("PRODUCT_UNAVAILABLE");
@@ -73,13 +78,17 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
       }
       const orderNumber = "DN" + randomBytes(8).toString("hex").toUpperCase();
       return tx.storeOrder.create({ data: {
-        businessId: website.businessId, websiteId: website.id, orderNumber, customerName, customerPhone, deliveryAddress, note: note || null,
+        businessId: website.businessId, websiteId: website.id, orderNumber, idempotencyKey, customerName, customerPhone, deliveryAddress, note: note || null,
         subtotal, total: subtotal,
         items: { create: lines.map(line => ({ productId: line.product.id, productName: line.product.name, quantity: line.quantity, unitPrice: line.unitPrice, lineTotal: line.lineTotal })) }
       }, include: { items: true } });
     });
     return NextResponse.json({ ok: true, order: { orderNumber: order.orderNumber, total: order.total } }, { status: 201 });
   } catch (error) {
+    if (idempotencyKey && error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      const previous = await prisma.storeOrder.findUnique({ where: { idempotencyKey }, select: { orderNumber: true, total: true } });
+      if (previous) return NextResponse.json({ ok: true, order: previous, repeated: true }, { status: 200 });
+    }
     const message = error instanceof Error ? error.message : "";
     if (message === "PRODUCT_UNAVAILABLE") return NextResponse.json({ error: "یکی از کالاها دیگر در دسترس نیست؛ سبد را تازه‌سازی کنید." }, { status: 409 });
     if (message.startsWith("INSUFFICIENT_STOCK:")) return NextResponse.json({ error: "موجودی کافی نیست: " + message.split(":").slice(1).join(":") }, { status: 409 });
