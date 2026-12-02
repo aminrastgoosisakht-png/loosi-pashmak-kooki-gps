@@ -15,7 +15,7 @@ export async function POST(request:Request) {
   const email=String(body.email||"").trim().toLowerCase();
   const password=String(body.password||"");\n  const policyAccepted=body.policyAccepted===true;
   if(!/^[A-Za-z0-9_-]{40,50}$/.test(token)||name.length<2||name.length>80||
-     email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||
+     email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||
      password.length<12||password.length>200||!policyAccepted) {
     return NextResponse.json({error:"نام، ایمیل یا رمز عبور معتبر نیست. رمز باید دست‌کم ۱۲ نویسه داشته باشد."},{status:400});
   }
