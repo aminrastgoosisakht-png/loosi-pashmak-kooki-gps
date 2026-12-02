@@ -5,9 +5,10 @@ type Props = {
   websiteId: string;
   initial: { title: string; templateId: string; heroTitle: string; description: string; phone: string };
   templates: { id: string; title: string }[];
+  canPublish: boolean;
 };
 
-export default function WebsiteEditor({ websiteId, initial, templates }: Props) {
+export default function WebsiteEditor({ websiteId, initial, templates, canPublish }: Props) {
   const [form, setForm] = useState(initial);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -34,6 +35,6 @@ export default function WebsiteEditor({ websiteId, initial, templates }: Props) 
     <label>توضیحات کسب‌وکار</label><textarea rows={5} maxLength={1200} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
     <label>شماره تماس نمایشی</label><input maxLength={40} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/>
     {error && <div className="form-error">{error}</div>}{message && <div className="success-message">{message}</div>}
-    <button disabled={busy}>{busy ? "در حال ذخیره..." : "ذخیره تغییرات"}</button><button type="button" className="publish-button" disabled={publishing} onClick={publish}>{publishing ? "در حال انتشار..." : "انتشار عمومی وب‌سایت"}</button>{publishedUrl && <a className="published-link" href={publishedUrl} target="_blank" rel="noreferrer">مشاهده وب‌سایت منتشرشده ←</a>}
+    <button disabled={busy}>{busy ? "در حال ذخیره..." : "ذخیره تغییرات"}</button>{canPublish && <button type="button" className="publish-button" disabled={publishing} onClick={publish}>{publishing ? "در حال انتشار..." : "انتشار عمومی وب‌سایت"}</button>}{publishedUrl && <a className="published-link" href={publishedUrl} target="_blank" rel="noreferrer">مشاهده وب‌سایت منتشرشده ←</a>}
   </form>;
 }
