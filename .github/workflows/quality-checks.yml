@@ -55,6 +55,8 @@ jobs:
         run: npm run test:requests
       - name: آزمون پایگاه داده پرونده مشتریان
         run: npm run test:customers
+      - name: آزمون گردش انبار و جداسازی کسب‌وکارها
+        run: npm run test:inventory
       - name: آزمون ساخت امن حساب مدیر مرکزی
         run: npm run test:admin-bootstrap
       - name: بررسی TypeScript
