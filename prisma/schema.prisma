@@ -175,6 +175,8 @@ model StoreOrder {
   customerPhone   String
   deliveryAddress String
   note            String?
+  privacyNoticeVersion String?
+  privacyNoticeAcceptedAt DateTime?
   status          OrderStatus   @default(NEW)
   subtotal        Int
   total           Int
@@ -215,6 +217,8 @@ model CustomerRequest {
   customerEmail String?
   subject     String?
   message     String?
+  privacyNoticeVersion String?
+  privacyNoticeAcceptedAt DateTime?
   requestedAt DateTime?
   business    Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
   website     Website              @relation(fields: [websiteId], references: [id], onDelete: Cascade)
