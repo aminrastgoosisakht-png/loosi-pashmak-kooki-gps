@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/lib/request-body";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { cookies } from "next/headers";
@@ -13,7 +14,9 @@ export async function POST(request: Request) {
     if(!token)return NextResponse.json({error:"دسترسی غیرمجاز است."},{status:401});
     const session=await verifySession(token);
     if(!session.sub||!["SUPER_ADMIN","PLATFORM_SUPPORT"].includes(String(session.role)))return NextResponse.json({error:"دسترسی غیرمجاز است."},{status:403});
-    const body=await request.json();
+    const parsedBody = await readJsonBody(request, 16 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const name=String(body.name??"").trim(); const email=String(body.email??"").trim().toLowerCase();
     const phone=String(body.phone??"").trim(); const templateId=String(body.templateId??"corporate");
     const allowed=industryOptions.map(item=>item.id);
