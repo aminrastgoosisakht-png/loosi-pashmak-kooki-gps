@@ -82,7 +82,7 @@ async function protectPrivateKey(pkcs8: ArrayBuffer, passphrase: string): Promis
   const nonce = randomBytes(12);
   const key = await deriveBackupKey(passphrase, salt);
   const ciphertext = await webCrypto().subtle.encrypt(
-    { name: "AES-GCM", iv: nonce, additionalData: encoder.encode("DENASIL-PRIVATE-KEY-V1") },
+    { name: "AES-GCM", iv: asBufferSource(nonce), additionalData: asBufferSource(encoder.encode("DENASIL-PRIVATE-KEY-V1")) },
     key,
     pkcs8
   );
@@ -123,7 +123,7 @@ export async function unlockBusinessPrivateKey(bundle: BusinessKeyBundle, passph
   }
   const backupKey = await deriveBackupKey(passphrase, fromBase64(backup.salt));
   const privatePkcs8 = await webCrypto().subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(backup.nonce), additionalData: encoder.encode("DENASIL-PRIVATE-KEY-V1") },
+    { name: "AES-GCM", iv: asBufferSource(fromBase64(backup.nonce)), additionalData: asBufferSource(encoder.encode("DENASIL-PRIVATE-KEY-V1")) },
     backupKey,
     fromBase64(backup.ciphertext)
   );
@@ -141,7 +141,7 @@ export async function unlockBusinessDataKey(bundle: BusinessKeyBundle, passphras
   }
   const privateKey = await unlockBusinessPrivateKey(bundle, passphrase);
   return webCrypto().subtle.unwrapKey(
-    "raw", fromBase64(bundle.wrappedDataKey), privateKey, { name: "RSA-OAEP" },
+    "raw", asBufferSource(fromBase64(bundle.wrappedDataKey)), privateKey, { name: "RSA-OAEP" },
     { name: "AES-GCM", length: AES_LENGTH }, false, ["encrypt", "decrypt"]
   );
 }
@@ -156,7 +156,7 @@ export async function encryptPublicPayload(publicKeyJwk: JsonWebKey, payload: un
   const wrappedKey = await webCrypto().subtle.wrapKey("raw", dataKey, publicKey, { name: "RSA-OAEP" });
   const nonce = randomBytes(12);
   const ciphertext = await webCrypto().subtle.encrypt(
-    { name: "AES-GCM", iv: nonce, additionalData: encoder.encode("DENASIL-PUBLIC-PAYLOAD-V1:" + keyVersion) },
+    { name: "AES-GCM", iv: asBufferSource(nonce), additionalData: asBufferSource(encoder.encode("DENASIL-PUBLIC-PAYLOAD-V1:" + keyVersion)) },
     dataKey,
     asBufferSource(encoder.encode(JSON.stringify(payload)))
   );
@@ -170,11 +170,11 @@ export async function decryptPublicPayload(envelope: CipherEnvelope, privateKey:
     throw new Error("UNSUPPORTED_CIPHER_ENVELOPE");
   }
   const dataKey = await webCrypto().subtle.unwrapKey(
-    "raw", fromBase64(envelope.wrappedKey), privateKey, { name: "RSA-OAEP" },
+    "raw", asBufferSource(fromBase64(envelope.wrappedKey)), privateKey, { name: "RSA-OAEP" },
     { name: "AES-GCM", length: AES_LENGTH }, false, ["decrypt"]
   );
   const plaintext = await webCrypto().subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(envelope.nonce), additionalData: encoder.encode("DENASIL-PUBLIC-PAYLOAD-V1:" + envelope.keyVersion) },
+    { name: "AES-GCM", iv: asBufferSource(fromBase64(envelope.nonce)), additionalData: asBufferSource(encoder.encode("DENASIL-PUBLIC-PAYLOAD-V1:" + envelope.keyVersion)) },
     dataKey,
     asBufferSource(fromBase64(envelope.ciphertext))
   );
@@ -186,7 +186,7 @@ export async function encryptPrivatePayload(payload: unknown, dataKey: CryptoKey
   if (!Number.isSafeInteger(keyVersion) || keyVersion < 1) throw new Error("INVALID_KEY_VERSION");
   const nonce = randomBytes(12);
   const ciphertext = await webCrypto().subtle.encrypt(
-    { name: "AES-GCM", iv: nonce, additionalData: encoder.encode("DENASIL-PRIVATE-PAYLOAD-V1:" + keyVersion) },
+    { name: "AES-GCM", iv: asBufferSource(nonce), additionalData: asBufferSource(encoder.encode("DENASIL-PRIVATE-PAYLOAD-V1:" + keyVersion)) },
     dataKey,
     encoder.encode(JSON.stringify(payload))
   );
@@ -199,9 +199,9 @@ export async function decryptPrivatePayload(envelope: CipherEnvelope, dataKey: C
     throw new Error("UNSUPPORTED_CIPHER_ENVELOPE");
   }
   const plaintext = await webCrypto().subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(envelope.nonce), additionalData: encoder.encode("DENASIL-PRIVATE-PAYLOAD-V1:" + envelope.keyVersion) },
+    { name: "AES-GCM", iv: asBufferSource(fromBase64(envelope.nonce)), additionalData: asBufferSource(encoder.encode("DENASIL-PRIVATE-PAYLOAD-V1:" + envelope.keyVersion)) },
     dataKey,
-    fromBase64(envelope.ciphertext)
+    asBufferSource(fromBase64(envelope.ciphertext))
   );
   return JSON.parse(decoder.decode(plaintext));
 }
