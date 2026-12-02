@@ -43,9 +43,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
       - name: نصب وابستگی‌ها
-        run: npm ci
+        run: npm install
       - name: بررسی ساختار Prisma
         run: npx prisma validate
       - name: بررسی اتصال و ساخت جداول PostgreSQL
