@@ -132,6 +132,7 @@ model Website {
   industryType IndustryType @default(GENERAL)
   enabledModules SiteModule[] @default([CONTENT])
   content    Json?
+  privacyPolicyUrl String?
   status     WebsiteStatus @default(DRAFT)
   publishedAt DateTime?
   business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
