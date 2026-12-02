@@ -107,10 +107,18 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
       if (status === "CANCELLED") {
         for (const item of order.items) {
           if (item.productId) {
-            await tx.product.updateMany({
-              where: { id: item.productId, businessId: result.businessId },
-              data: { stock: { increment: item.quantity } }
-            });
+            const product = await tx.product.findFirst({ where: { id: item.productId, businessId: result.businessId } });
+            if (product) {
+              await tx.product.updateMany({
+                where: { id: item.productId, businessId: result.businessId },
+                data: { stock: { increment: item.quantity } }
+              });
+              await tx.inventoryMovement.create({ data: {
+                businessId: result.businessId, productId: product.id, productName: item.productName,
+                type: "SALE_RETURN", quantity: item.quantity, balanceAfter: product.stock + item.quantity,
+                referenceId: order.id, note: "بازگشت موجودی بابت لغو سفارش " + order.orderNumber
+              } });
+            }
           }
         }
       }
