@@ -20,7 +20,7 @@ export default async function RequestsPage({ params }: { params: Promise<{ websi
     where: { id: websiteId, business: { users: { some: { userId } } } },
     include: { business: true }
   });
-  if (!website) notFound();
+  if (!website || (!website.enabledModules.includes("INQUIRIES") && !website.enabledModules.includes("BOOKINGS"))) notFound();
   const membership = await prisma.businessUser.findUnique({
     where: { userId_businessId: { userId, businessId: website.businessId } },
     select: { role: true }
