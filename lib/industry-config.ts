@@ -8,20 +8,23 @@ export type SiteModule =
   | "INQUIRIES" | "CRM" | "INVENTORY" | "QUOTATIONS"
   | "COURSES" | "PROPERTY_LISTINGS" | "REPAIR_JOBS";
 
-// Only operational modules are enabled by default. Planned modules remain in SiteModule
-// but are not advertised as active until their complete workflows exist.
-export const industryOptions: { id: IndustryType; title: string; modules: SiteModule[] }[] = [
-  { id: "GENERAL", title: "عمومی", modules: ["CONTENT", "INQUIRIES"] },
-  { id: "RETAIL", title: "فروشگاهی و خرده‌فروشی", modules: ["CONTENT", "PRODUCTS", "ORDERS"] },
-  { id: "SERVICES", title: "خدماتی", modules: ["CONTENT", "INQUIRIES", "BOOKINGS"] },
-  { id: "RESTAURANT", title: "رستوران و کافه", modules: ["CONTENT", "PRODUCTS", "ORDERS", "BOOKINGS"] },
-  { id: "CLINIC", title: "کلینیک و مطب", modules: ["CONTENT", "INQUIRIES", "BOOKINGS"] },
-  { id: "HOSPITALITY", title: "هتل و اقامتگاه", modules: ["CONTENT", "INQUIRIES", "BOOKINGS"] },
-  { id: "INDUSTRIAL", title: "صنعتی و تولیدی", modules: ["CONTENT", "INQUIRIES"] },
-  { id: "CONTRACTING", title: "پیمانکاری و پروژه", modules: ["CONTENT", "INQUIRIES"] },
-  { id: "REAL_ESTATE", title: "املاک", modules: ["CONTENT", "INQUIRIES"] },
-  { id: "EDUCATION", title: "آموزشگاه", modules: ["CONTENT", "INQUIRIES", "BOOKINGS"] },
-  { id: "REPAIR", title: "تعمیرگاه و خدمات فنی", modules: ["CONTENT", "INQUIRIES"] },
+export type IndustryOption = {
+  id: IndustryType; title: string; modules: SiteModule[];
+  templateId: string; setupLabel: string;
+};
+
+export const industryOptions: IndustryOption[] = [
+  { id: "GENERAL", title: "عمومی", modules: ["CONTENT", "INQUIRIES"], templateId: "corporate", setupLabel: "معرفی و دریافت درخواست" },
+  { id: "RETAIL", title: "فروشگاهی و خرده‌فروشی", modules: ["CONTENT", "PRODUCTS", "ORDERS"], templateId: "store", setupLabel: "ویترین و سفارش محصولات" },
+  { id: "SERVICES", title: "خدماتی", modules: ["CONTENT", "CATALOG", "INQUIRIES", "BOOKINGS"], templateId: "services", setupLabel: "خدمات و درخواست مشتری" },
+  { id: "RESTAURANT", title: "رستوران و کافه", modules: ["CONTENT", "PRODUCTS", "ORDERS", "BOOKINGS"], templateId: "restaurant", setupLabel: "منو و سفارش غذا" },
+  { id: "CLINIC", title: "کلینیک و مطب", modules: ["CONTENT", "INQUIRIES", "BOOKINGS"], templateId: "services", setupLabel: "فعلاً غیرفعال تا تکمیل الزامات داده سلامت" },
+  { id: "HOSPITALITY", title: "هتل و اقامتگاه", modules: ["CONTENT", "INQUIRIES", "BOOKINGS"], templateId: "hospitality", setupLabel: "معرفی اقامتگاه و درخواست رزرو" },
+  { id: "INDUSTRIAL", title: "صنعتی و تولیدی", modules: ["CONTENT", "INQUIRIES", "QUOTATIONS"], templateId: "industrial", setupLabel: "توانمندی‌ها و استعلام قیمت" },
+  { id: "CONTRACTING", title: "پیمانکاری و پروژه", modules: ["CONTENT", "INQUIRIES", "QUOTATIONS"], templateId: "contractor", setupLabel: "پروژه‌ها و درخواست همکاری" },
+  { id: "REAL_ESTATE", title: "املاک", modules: ["CONTENT", "INQUIRIES", "PROPERTY_LISTINGS"], templateId: "real-estate", setupLabel: "معرفی فایل‌ها و درخواست بازدید" },
+  { id: "EDUCATION", title: "آموزشگاه", modules: ["CONTENT", "INQUIRIES", "COURSES"], templateId: "academy", setupLabel: "دوره‌ها و ثبت‌نام هنرجو" },
+  { id: "REPAIR", title: "تعمیرگاه و خدمات فنی", modules: ["CONTENT", "INQUIRIES", "REPAIR_JOBS"], templateId: "repair", setupLabel: "خدمات فنی و ثبت درخواست تعمیر" },
 ];
 
 export const moduleTitles: Record<SiteModule, string> = {
@@ -33,7 +36,7 @@ export const moduleTitles: Record<SiteModule, string> = {
 };
 
 export function getDefaultModules(industry: IndustryType): SiteModule[] {
-  return industryOptions.find((item) => item.id === industry)?.modules ?? ["CONTENT"];
+  return [...(industryOptions.find((item) => item.id === industry)?.modules ?? ["CONTENT"])];
 }
 
 export function isModuleEnabled(enabledModules: SiteModule[], module: SiteModule): boolean {
