@@ -10,7 +10,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     const parsedBody = await readJsonBody(request, 32 * 1024);
     if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
     const body = parsedBody.data;
-    if (body.privacyAccepted !== true) return NextResponse.json({ error: "برای ثبت سفارش، اطلاعیه حریم خصوصی را مطالعه و تأیید کنید." }, { status: 400 });
+    if (body.privacyAccepted !== true) return NextResponse.json({ error: "برای ثبت سفارش، مطالعه اطلاعیه حریم خصوصی را تأیید کنید." }, { status: 400 });
     const { slug } = await context.params;
     const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED" }, select: { id: true, businessId: true, enabledModules: true, privacyPolicyUrl: true, industryType: true } });
     if (!website) return NextResponse.json({ error: "وب‌سایت پیدا نشد یا هنوز منتشر نشده است." }, { status: 404 });
