@@ -14,11 +14,13 @@ async function access(websiteId: string) {
 
   const membership = await prisma.businessUser.findFirst({
     where: { userId, business: { websites: { some: { id: websiteId } } } },
-    select: { businessId: true, role: true }
+    select: { businessId: true, role: true, business: { select: { websites: { where: { id: websiteId }, select: { enabledModules: true } } } } }
   });
   if (!membership || !["OWNER", "ADMIN", "STAFF"].includes(membership.role)) {
     return { error: "به سفارش‌های این فروشگاه دسترسی ندارید.", status: 403 as const };
   }
+  const enabled = membership.business.websites[0]?.enabledModules || [];
+  if (!enabled.includes("PRODUCTS") || !enabled.includes("ORDERS")) return { error: "ماژول سفارش‌ها برای این وب‌سایت فعال نیست.", status: 403 as const };
   return { businessId: membership.businessId, role: membership.role };
 }
 
