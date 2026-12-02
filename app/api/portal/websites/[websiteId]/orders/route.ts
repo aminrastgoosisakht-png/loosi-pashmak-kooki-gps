@@ -34,7 +34,7 @@ export async function GET(_request: Request, context: { params: Promise<{ websit
     const from = url.searchParams.get("from") || "";
     const to = url.searchParams.get("to") || "";
     const status = url.searchParams.get("status") || "ALL";
-    const validDate = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00.000Z"));
+    const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00.000Z"));
     if ((from && !validDate(from)) || (to && !validDate(to)) || (from && to && from > to)) {
       return NextResponse.json({ error: "بازه تاریخ معتبر نیست." }, { status: 400 });
     }
