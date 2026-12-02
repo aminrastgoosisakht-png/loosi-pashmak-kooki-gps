@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const phone=String(body.phone??"").trim(); const templateId=String(body.templateId??"corporate");
     const allowed=industryOptions.map(item=>item.id);
     const industryType=String(body.industryType??"GENERAL") as IndustryType;
-    if(name.length<2||name.length>120||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!getSiteTemplate(templateId)||!allowed.includes(industryType))
+    if(name.length<2||name.length>120||email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||phone.length>40||(phone&&!/^[+0-9۰-۹٠-٩()\\-\\s]{8,40}$/.test(phone))||!getSiteTemplate(templateId)||!allowed.includes(industryType))
       return NextResponse.json({error:"نام، ایمیل، نوع کسب‌وکار یا قالب انتخاب‌شده معتبر نیست."},{status:400});
     if(await prisma.user.findUnique({where:{email}}))return NextResponse.json({error:"این ایمیل قبلاً در سامانه ثبت شده است."},{status:409});
     const category=industryOptions.find(item=>item.id===industryType)?.title ?? "عمومی";
