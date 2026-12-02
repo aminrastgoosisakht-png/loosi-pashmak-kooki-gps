@@ -130,6 +130,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
     });
     return NextResponse.json({ ok: true, product });
   } catch (error) {
+    if (error instanceof Error && error.message === "NOT_FOUND") return NextResponse.json({ error: "محصول پیدا نشد." }, { status: 404 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "این بارکد برای محصول دیگری ثبت شده است." }, { status: 409 });
     return NextResponse.json({ error: "ویرایش محصول انجام نشد." }, { status: 500 });
   }
