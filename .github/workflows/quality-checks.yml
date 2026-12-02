@@ -1,0 +1,93 @@
+name: DENASIL quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - "denasil/**"
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: denasil-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: denasil
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d denasil"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/denasil?schema=public
+      SESSION_SECRET: ci-only-secret-value-that-is-not-used-in-production-123456
+      ADMIN_EMAIL: ci@example.test
+      ADMIN_PASSWORD: ci-only-password-not-for-production
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+      - name: نصب Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: نصب وابستگی‌ها
+        run: npm install
+      - name: بررسی ساختار Prisma
+        run: npx prisma validate
+      - name: بررسی اتصال و ساخت جداول PostgreSQL
+        run: npx prisma db push --skip-generate
+      - name: آزمون یکپارچگی کلید جلوگیری از سفارش تکراری
+        run: npm run test:db
+      - name: آزمون پایگاه داده درخواست‌ها و رزروها
+        run: npm run test:requests
+      - name: آزمون پایگاه داده پرونده مشتریان
+        run: npm run test:customers
+      - name: آزمون گردش انبار و جداسازی کسب‌وکارها
+        run: npm run test:inventory
+      - name: آزمون دعوت یک‌بارمصرف و جداسازی حساب مالک
+        run: npm run test:privacy-invitations
+      - name: آزمون ساخت امن حساب مدیر مرکزی
+        run: npm run test:admin-bootstrap
+      - name: آزمون رمزنگاری مرورگر و تشخیص دستکاری داده
+        run: npm run test:crypto
+      - name: بررسی TypeScript
+        run: npx tsc --noEmit
+      - name: ساخت نسخه Next.js
+        run: npm run build
+      - name: اجرای محلی برنامه برای آزمون API
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/denasil-next.log 2>&1 &
+          echo $! > /tmp/denasil-next.pid
+          ready=0
+          for attempt in {1..30}; do
+            if curl --silent --show-error --fail http://127.0.0.1:3000/ -o /tmp/denasil-home.html; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/denasil-next.log
+            exit 1
+          fi
+      - name: آزمون HTTP واقعی درخواست و رزرو
+        run: npm run test:api:requests
+      - name: آزمون عدم دسترسی مدیر مرکزی به حساب و حریم خصوصی مشتریان
+        run: npm run test:platform-privacy
+      - name: توقف برنامه محلی
+        if: always()
+        run: if [ -f /tmp/denasil-next.pid ]; then kill "$(cat /tmp/denasil-next.pid)" 2>/dev/null || true; fi

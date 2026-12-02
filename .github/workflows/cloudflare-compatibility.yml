@@ -1,0 +1,92 @@
+name: DENASIL Cloudflare compatibility test
+
+on:
+  push:
+    branches:
+      - "denasil/cloudflare-compat-test"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "wrangler.jsonc"
+      - "open-next.config.ts"
+      - ".github/workflows/cloudflare-compatibility.yml"
+      - "app/**"
+      - "lib/**"
+      - "prisma/**"
+      - "package.json"
+      - "package-lock.json"
+
+concurrency:
+  group: denasil-cloudflare-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cloudflare-build-and-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/denasil?schema=public
+      SESSION_SECRET: ci-only-secret-value-that-is-not-used-in-production-123456
+      ADMIN_EMAIL: ci@example.test
+      ADMIN_PASSWORD: ci-only-password-not-for-production
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+      - name: نصب Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: نصب وابستگی‌های پروژه
+        run: npm install
+      - name: نصب Wrangler محلی
+        run: npm install --no-save wrangler@4
+      - name: ساخت نسخه Cloudflare با OpenNext
+        run: npx opennextjs-cloudflare build
+      - name: بررسی خروجی Worker
+        run: test -s .open-next/worker.js && test -d .open-next/assets
+      - name: اجرای محلی Worker
+        shell: bash
+        run: |
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 --log-level error > /tmp/denasil-wrangler.log 2>&1 &
+          echo $! > /tmp/denasil-wrangler.pid
+      - name: آزمون پاسخ صفحات عمومی
+        shell: bash
+        run: |
+          ready=0
+          for attempt in {1..30}; do
+            if curl --silent --show-error --fail http://127.0.0.1:8787/ -o /tmp/denasil-home.html; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/denasil-wrangler.log
+            exit 1
+          fi
+          grep -qi "DENASIL" /tmp/denasil-home.html
+          curl --silent --show-error --fail http://127.0.0.1:8787/login -o /tmp/denasil-login.html
+          grep -qi "DENASIL" /tmp/denasil-login.html
+          curl --silent --show-error --fail http://127.0.0.1:8787/portal/login -o /tmp/denasil-portal-login.html
+          grep -q "ورود به پنل کسب‌وکار" /tmp/denasil-portal-login.html
+
+          # Protected pages must redirect unauthenticated visitors to login.
+          admin_status=$(curl --silent --dump-header /tmp/denasil-admin.headers --output /tmp/denasil-admin.txt --write-out "%{http_code}" http://127.0.0.1:8787/admin)
+          test "$admin_status" = "307"
+          grep -qi "^location: .*login" /tmp/denasil-admin.headers
+          portal_status=$(curl --silent --dump-header /tmp/denasil-portal.headers --output /tmp/denasil-portal.txt --write-out "%{http_code}" http://127.0.0.1:8787/portal)
+          test "$portal_status" = "307"
+          grep -qi "^location: .*portal/login" /tmp/denasil-portal.headers
+
+          # GET is intentionally unsupported by login API routes (405),
+          # but must pass middleware; 401 would mean middleware blocks login.
+          login_api_status=$(curl --silent --output /tmp/denasil-login-api.txt --write-out "%{http_code}" http://127.0.0.1:8787/api/portal/login)
+          test "$login_api_status" = "405"
+          admin_login_api_status=$(curl --silent --output /tmp/denasil-admin-login-api.txt --write-out "%{http_code}" http://127.0.0.1:8787/api/auth/login)
+          test "$admin_login_api_status" = "405"
+          public_request_api_status=$(curl --silent --output /tmp/denasil-public-request-api.txt --write-out "%{http_code}" http://127.0.0.1:8787/api/public/ci-smoke/requests)
+          test "$public_request_api_status" = "405"
+      - name: بستن Worker محلی
+        if: always()
+        run: if [ -f /tmp/denasil-wrangler.pid ]; then kill "$(cat /tmp/denasil-wrangler.pid)" 2>/dev/null || true; fi

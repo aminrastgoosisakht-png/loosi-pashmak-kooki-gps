@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/lib/request-body";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { createSession, SESSION_COOKIE } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 8 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const email = String(body.email ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
-    if (!email || !password) return NextResponse.json({error:"ایمیل و رمز عبور را وارد کنید."},{status:400});
+    if (!email || email.length > 254 || !password || password.length > 200) return NextResponse.json({error:"ایمیل و رمز عبور را درست وارد کنید."},{status:400});
     const user = await prisma.user.findUnique({where:{email},include:{memberships:{include:{business:true}}}});
     if (!user || user.platformRole !== "CUSTOMER" || !user.memberships.length ||
         !(await bcrypt.compare(password,user.passwordHash))) {

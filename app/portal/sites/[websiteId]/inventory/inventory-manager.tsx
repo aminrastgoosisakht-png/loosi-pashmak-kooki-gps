@@ -1,0 +1,17 @@
+"use client";
+import {useEffect,useState} from "react";
+type Product={id:string;name:string;barcode:string|null;stock:number};
+type Movement={id:string;productName:string;type:string;quantity:number;balanceAfter:number;note:string|null;createdAt:string};
+const labels:Record<string,string>={OPENING:"موجودی اولیه",ADJUSTMENT_IN:"ورود دستی",ADJUSTMENT_OUT:"خروج دستی",SALE:"فروش",SALE_RETURN:"برگشت از فروش"};
+export default function InventoryManager({websiteId,products}:{websiteId:string;products:Product[]}) {
+ const [items,setItems]=useState(products),[selected,setSelected]=useState(products[0]?.id||""),[direction,setDirection]=useState("IN"),[quantity,setQuantity]=useState("1"),[note,setNote]=useState(""),[rows,setRows]=useState<Movement[]>([]),[error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ const endpoint="/api/portal/websites/"+websiteId+"/inventory";
+ async function refresh(){const r=await fetch(endpoint);const d=await r.json();if(r.ok)setRows(d.movements||[]);}
+ useEffect(()=>{void refresh();},[websiteId]);
+ async function submit(e:React.FormEvent){e.preventDefault();setError("");setMessage("");setBusy(true);try{const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({productId:selected,direction,quantity:Number(quantity),note})});const d=await r.json();if(!r.ok){setError(d.error||"ثبت عملیات انجام نشد.");return;}setItems(list=>list.map(p=>p.id===selected?{...p,stock:d.stock}:p));setMessage("گردش انبار ثبت شد. موجودی جدید: "+d.stock.toLocaleString("fa-IR"));setQuantity("1");setNote("");await refresh();}catch{setError("ارتباط با سرور برقرار نشد.");}finally{setBusy(false);}}
+ return <div className="product-manager">
+  <form className="business-form product-form" onSubmit={submit}><h2>ثبت ورود یا خروج موجودی</h2><label>کالا</label><select required value={selected} onChange={e=>setSelected(e.target.value)}>{items.map(p=><option key={p.id} value={p.id}>{p.name} — موجودی فعلی: {p.stock.toLocaleString("fa-IR")}</option>)}</select><div className="product-fields"><div><label>نوع عملیات</label><select value={direction} onChange={e=>setDirection(e.target.value)}><option value="IN">ورود به انبار</option><option value="OUT">خروج از انبار</option></select></div><div><label>تعداد</label><input type="number" min="1" max="10000000" required value={quantity} onChange={e=>setQuantity(e.target.value)}/></div></div><label>علت یا توضیح (اختیاری)</label><input maxLength={300} value={note} onChange={e=>setNote(e.target.value)} placeholder="مثلاً خرید جدید، اصلاح شمارش، ضایعات"/><button disabled={busy||!items.length}>{busy?"در حال ثبت...":"ثبت تغییر موجودی"}</button>{error&&<p className="form-error">{error}</p>}{message&&<p className="success-message">{message}</p>}</form>
+  <section className="product-list"><div className="section-head"><h2>دفتر گردش انبار</h2><span className="badge">{rows.length.toLocaleString("fa-IR")} رویداد اخیر</span></div>{!rows.length?<p>هنوز گردش انباری ثبت نشده است.</p>:rows.map(row=><article className="request-card" key={row.id}><div className="request-card-head"><b>{row.productName}</b><span>{labels[row.type]||row.type}</span></div><p>تعداد: {row.quantity.toLocaleString("fa-IR")} — موجودی پس از عملیات: {row.balanceAfter.toLocaleString("fa-IR")}</p><p>{new Date(row.createdAt).toLocaleString("fa-IR")}{row.note?" — "+row.note:""}</p></article>)}</section>
+  <p className="product-note">دفتر گردش، ۲۰۰ رویداد اخیر را نشان می‌دهد. اصلاح دستی موجودی فقط برای مالک و مدیر مجاز است.</p>
+ </div>;
+}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/lib/request-body";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
@@ -11,9 +12,10 @@ async function access(websiteId: string) {
   if (!userId || session.role !== "CUSTOMER") return { error: "دسترسی مجاز نیست.", status: 403 as const };
   const membership = await prisma.businessUser.findFirst({
     where: { userId, business: { websites: { some: { id: websiteId } } } },
-    select: { businessId: true, role: true }
+    select: { businessId: true, role: true, business: { select: { websites: { where: { id: websiteId }, select: { enabledModules: true } } } } }
   });
   if (!membership || !["OWNER", "ADMIN", "EDITOR", "STAFF"].includes(membership.role)) return { error: "به این فهرست محصولات دسترسی ندارید.", status: 403 as const };
+  if (!membership.business.websites.some(site => site.enabledModules.includes("PRODUCTS"))) return { error: "ماژول محصولات برای این وب‌سایت فعال نیست.", status: 403 as const };
   return { businessId: membership.businessId, role: membership.role };
 }
 
@@ -48,12 +50,14 @@ export async function GET(_request: Request, context: { params: Promise<{ websit
     const where: any = { businessId: result.businessId };
     if (search) where.OR = [{ name: { contains: search, mode: "insensitive" } }, { barcode: { contains: search } }];
     if (category) where.category = category;
-    if (stockFilter === "low") where.stock = { lte: 5 };
     if (stockFilter === "out") where.stock = 0;
-    const products = await prisma.product.findMany({ where, orderBy: { updatedAt: "desc" }, take: 500 });
+    const allMatching = await prisma.product.findMany({ where, orderBy: { updatedAt: "desc" }, take: stockFilter === "low" ? 10000 : 1000 });
+    const lowStockProducts = allMatching.filter(product => product.stock <= product.lowStockThreshold);
+    const products = stockFilter === "low" ? lowStockProducts.slice(0, 500) : allMatching.slice(0, 500);
     const stats = await prisma.product.aggregate({ where: { businessId: result.businessId }, _count: { _all: true }, _sum: { stock: true } });
-    const lowStockCount = await prisma.product.count({ where: { businessId: result.businessId, stock: { lte: 5 } } });
-    return NextResponse.json({ products, stats: { total: stats._count._all, units: stats._sum.stock || 0, lowStock: lowStockCount } });
+    const allStock = await prisma.product.findMany({ where: { businessId: result.businessId }, select: { stock: true, lowStockThreshold: true }, take: 10000 });
+    const actualLowStockCount = allStock.filter(product => product.stock <= product.lowStockThreshold).length;
+    return NextResponse.json({ products, stats: { total: stats._count._all, units: stats._sum.stock || 0, lowStock: actualLowStockCount } });
   } catch { return NextResponse.json({ error: "دریافت محصولات انجام نشد." }, { status: 500 }); }
 }
 
@@ -63,7 +67,9 @@ export async function POST(request: Request, context: { params: Promise<{ websit
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
     if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ثبت محصول ندارید." }, { status: 403 });
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 512 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     if (Array.isArray(body.products)) {
       if (body.products.length < 1 || body.products.length > 500) return NextResponse.json({ error: "در هر نوبت بین ۱ تا ۵۰۰ محصول وارد کنید." }, { status: 400 });
       const products = body.products.map(validateProduct);
@@ -73,12 +79,34 @@ export async function POST(request: Request, context: { params: Promise<{ websit
         if (item.barcode && seen.has(item.barcode)) return NextResponse.json({ error: "در فایل، بارکد تکراری وجود دارد: " + item.barcode }, { status: 400 });
         if (item.barcode) seen.add(item.barcode);
       }
-      const resultCount = await prisma.product.createMany({ data: products.map((item: any) => ({ ...item, businessId: result.businessId })), skipDuplicates: true });
-      return NextResponse.json({ ok: true, created: resultCount.count, skipped: products.length - resultCount.count });
+      const resultCount = await prisma.$transaction(async tx => {
+        let created = 0;
+        for (const item of products as Array<NonNullable<typeof products[number]>>) {
+          if (item.barcode) {
+            const duplicate = await tx.product.findFirst({ where: { businessId: result.businessId, barcode: item.barcode }, select: { id: true } });
+            if (duplicate) continue;
+          }
+          const product = await tx.product.create({ data: { ...item, businessId: result.businessId } });
+          if (product.stock > 0) await tx.inventoryMovement.create({ data: {
+            businessId: result.businessId, productId: product.id, productName: product.name,
+            type: "OPENING", quantity: product.stock, balanceAfter: product.stock, note: "موجودی اولیه هنگام ورود گروهی کالا"
+          } });
+          created++;
+        }
+        return created;
+      });
+      return NextResponse.json({ ok: true, created: resultCount, skipped: products.length - resultCount });
     }
     const productData = validateProduct(body);
     if (!productData) return NextResponse.json({ error: "اطلاعات محصول نامعتبر است؛ تصویر باید نشانی HTTPS داشته باشد." }, { status: 400 });
-    const product = await prisma.product.create({ data: { ...productData, businessId: result.businessId } });
+    const product = await prisma.$transaction(async tx => {
+      const created = await tx.product.create({ data: { ...productData, businessId: result.businessId } });
+      if (created.stock > 0) await tx.inventoryMovement.create({ data: {
+        businessId: result.businessId, productId: created.id, productName: created.name,
+        type: "OPENING", quantity: created.stock, balanceAfter: created.stock, note: "موجودی اولیه هنگام ثبت کالا"
+      } });
+      return created;
+    });
     return NextResponse.json({ ok: true, product }, { status: 201 });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "این بارکد قبلاً برای محصول دیگری در همین کسب‌وکار ثبت شده است." }, { status: 409 });
@@ -92,16 +120,32 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
     if (!["OWNER", "ADMIN", "EDITOR"].includes(result.role)) return NextResponse.json({ error: "اجازه ویرایش محصول ندارید." }, { status: 403 });
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 512 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const id = String(body.id || "");
     if (!id) return NextResponse.json({ error: "شناسه محصول مشخص نیست." }, { status: 400 });
     const productData = validateProduct(body);
     if (!productData) return NextResponse.json({ error: "اطلاعات محصول نامعتبر است." }, { status: 400 });
-    const updated = await prisma.product.updateMany({ where: { id, businessId: result.businessId }, data: productData });
-    if (!updated.count) return NextResponse.json({ error: "محصول پیدا نشد." }, { status: 404 });
-    const product = await prisma.product.findFirst({ where: { id, businessId: result.businessId } });
+    const product = await prisma.$transaction(async tx => {
+      const current = await tx.product.findFirst({ where: { id, businessId: result.businessId } });
+      if (!current) throw new Error("NOT_FOUND");
+      const updated = await tx.product.updateMany({ where: { id, businessId: result.businessId }, data: productData });
+      if (updated.count !== 1) throw new Error("NOT_FOUND");
+      if (current.stock !== productData.stock) {
+        const incoming = productData.stock > current.stock;
+        await tx.inventoryMovement.create({ data: {
+          businessId: result.businessId, productId: id, productName: productData.name,
+          type: incoming ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT",
+          quantity: Math.abs(productData.stock - current.stock), balanceAfter: productData.stock,
+          note: "اصلاح موجودی از فرم ویرایش کالا"
+        } });
+      }
+      return tx.product.findFirst({ where: { id, businessId: result.businessId } });
+    });
     return NextResponse.json({ ok: true, product });
   } catch (error) {
+    if (error instanceof Error && error.message === "NOT_FOUND") return NextResponse.json({ error: "محصول پیدا نشد." }, { status: 404 });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "این بارکد برای محصول دیگری ثبت شده است." }, { status: 409 });
     return NextResponse.json({ error: "ویرایش محصول انجام نشد." }, { status: 500 });
   }
@@ -113,7 +157,9 @@ export async function DELETE(request: Request, context: { params: Promise<{ webs
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
     if (!["OWNER", "ADMIN"].includes(result.role)) return NextResponse.json({ error: "فقط مالک یا مدیر می‌تواند محصول را حذف کند." }, { status: 403 });
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 512 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const id = String(body.id || "");
     if (!id) return NextResponse.json({ error: "شناسه محصول مشخص نیست." }, { status: 400 });
     const deleted = await prisma.product.deleteMany({ where: { id, businessId: result.businessId } });

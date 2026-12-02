@@ -49,6 +49,19 @@ enum IndustryType {
   REPAIR
 }
 
+enum CustomerRequestType {
+  INQUIRY
+  BOOKING
+}
+
+enum CustomerRequestStatus {
+  NEW
+  CONTACTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
 enum SiteModule {
   CONTENT
   CATALOG
@@ -70,6 +83,10 @@ model User {
   name         String
   passwordHash String
   platformRole PlatformRole   @default(CUSTOMER)
+  privacyNoticeVersion String?
+  privacyNoticeAcceptedAt DateTime?
+  termsVersion String?
+  termsAcceptedAt DateTime?
   memberships  BusinessUser[]
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
@@ -86,6 +103,9 @@ model Business {
   websites    Website[]
   products    Product[]
   orders      StoreOrder[]
+  requests    CustomerRequest[]
+  inventoryMovements InventoryMovement[]
+  invitations BusinessInvitation[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 }
@@ -112,9 +132,11 @@ model Website {
   industryType IndustryType @default(GENERAL)
   enabledModules SiteModule[] @default([CONTENT])
   content    Json?
+  privacyPolicyUrl String?
   status     WebsiteStatus @default(DRAFT)
   publishedAt DateTime?
   business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  requests   CustomerRequest[]
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
@@ -138,6 +160,7 @@ model Product {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   orderItems  StoreOrderItem[]
+  inventoryMovements InventoryMovement[]
 
   @@unique([businessId, barcode])
   @@index([businessId, name])
@@ -148,10 +171,13 @@ model StoreOrder {
   businessId      String
   websiteId       String
   orderNumber     String        @unique
+  idempotencyKey  String?
   customerName    String
   customerPhone   String
   deliveryAddress String
   note            String?
+  privacyNoticeVersion String?
+  privacyNoticeAcceptedAt DateTime?
   status          OrderStatus   @default(NEW)
   subtotal        Int
   total           Int
@@ -162,6 +188,8 @@ model StoreOrder {
 
   @@index([businessId, status, createdAt])
   @@index([websiteId, createdAt])
+  @@index([websiteId, customerPhone, createdAt])
+  @@unique([websiteId, idempotencyKey])
 }
 
 model StoreOrderItem {
@@ -176,4 +204,73 @@ model StoreOrderItem {
   product     Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([orderId])
+}
+
+ 
+model CustomerRequest {
+  id          String               @id @default(cuid())
+  businessId  String
+  websiteId   String
+  type        CustomerRequestType
+  status      CustomerRequestStatus @default(NEW)
+  customerName String
+  customerPhone String
+  customerEmail String?
+  subject     String?
+  message     String?
+  privacyNoticeVersion String?
+  privacyNoticeAcceptedAt DateTime?
+  requestedAt DateTime?
+  business    Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  website     Website              @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([businessId, status, createdAt])
+  @@index([websiteId, type, createdAt])
+  @@index([websiteId, customerPhone, createdAt])
+}
+
+enum InventoryMovementType {
+  OPENING
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  SALE
+  SALE_RETURN
+}
+
+model InventoryMovement {
+  id          String                @id @default(cuid())
+  businessId  String
+  productId   String?
+  productName String
+  type        InventoryMovementType
+  quantity    Int
+  balanceAfter Int
+  referenceId String?
+  note        String?
+  createdBy   String?
+  business    Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product     Product?              @relation(fields: [productId], references: [id], onDelete: SetNull)
+  createdAt   DateTime              @default(now())
+
+  @@index([businessId, createdAt])
+  @@index([productId, createdAt])
+  @@index([businessId, type, createdAt])
+}
+
+
+
+model BusinessInvitation {
+  id         String   @id @default(cuid())
+  businessId String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([expiresAt, acceptedAt])
 }
