@@ -148,6 +148,7 @@ model StoreOrder {
   businessId      String
   websiteId       String
   orderNumber     String        @unique
+  idempotencyKey  String?       @unique
   customerName    String
   customerPhone   String
   deliveryAddress String
