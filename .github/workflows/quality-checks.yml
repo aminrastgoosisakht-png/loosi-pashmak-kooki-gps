@@ -51,6 +51,8 @@ jobs:
         run: npx prisma db push --skip-generate
       - name: آزمون یکپارچگی کلید جلوگیری از سفارش تکراری
         run: npm run test:db
+      - name: آزمون پایگاه داده درخواست‌ها و رزروها
+        run: npm run test:requests
       - name: بررسی TypeScript
         run: npx tsc --noEmit
       - name: ساخت نسخه Next.js
