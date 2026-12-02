@@ -37,7 +37,7 @@ export default function OrderManager({websiteId}:{websiteId:string}){
   const escape=(value:unknown)=>'"'+String(value??"").replace(/"/g,'""')+'"';
   const rows=[["شماره سفارش","نام مشتری","تلفن","نشانی","وضعیت","اقلام","مبلغ (تومان)","تاریخ ثبت"],
    ...filtered.map(o=>[o.orderNumber,o.customerName,o.customerPhone,o.deliveryAddress,labels[o.status]||o.status,o.items.map(i=>i.productName+" × "+i.quantity).join("؛ "),o.total,new Date(o.createdAt).toISOString()])];
-  const csv="\\uFEFF"+rows.map(row=>row.map(escape).join(",")).join("\\r\\n");
+  const csv="\uFEFF"+rows.map(row=>row.map(escape).join(",")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const link=document.createElement("a");link.href=url;link.download="DENASIL-orders.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
  }
