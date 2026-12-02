@@ -63,6 +63,11 @@ jobs:
           fi
           grep -qi "DENASIL" /tmp/denasil-home.html
           curl --silent --show-error --fail http://127.0.0.1:8787/login -o /tmp/denasil-login.html
+
+          # GET is intentionally unsupported by the login API route (405),
+          # but must pass middleware; 401 would mean middleware blocks login.
+          login_api_status=$(curl --silent --output /tmp/denasil-login-api.txt --write-out "%{http_code}" http://127.0.0.1:8787/api/portal/login)
+          test "$login_api_status" = "405"
       - name: بستن Worker محلی
         if: always()
         run: if [ -f /tmp/denasil-wrangler.pid ]; then kill "$(cat /tmp/denasil-wrangler.pid)" 2>/dev/null || true; fi
