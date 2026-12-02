@@ -85,6 +85,8 @@ jobs:
           test "$login_api_status" = "405"
           admin_login_api_status=$(curl --silent --output /tmp/denasil-admin-login-api.txt --write-out "%{http_code}" http://127.0.0.1:8787/api/auth/login)
           test "$admin_login_api_status" = "405"
+          public_request_api_status=$(curl --silent --output /tmp/denasil-public-request-api.txt --write-out "%{http_code}" http://127.0.0.1:8787/api/public/ci-smoke/requests)
+          test "$public_request_api_status" = "405"
       - name: بستن Worker محلی
         if: always()
         run: if [ -f /tmp/denasil-wrangler.pid ]; then kill "$(cat /tmp/denasil-wrangler.pid)" 2>/dev/null || true; fi
