@@ -20,9 +20,12 @@ async function main() {
     businessA = await prisma.business.create({ data: { name: "CI Public Requests A", slug: `ci-public-a-${suffix}` } });
     businessB = await prisma.business.create({ data: { name: "CI Public Requests B", slug: `ci-public-b-${suffix}` } });
     const [siteA, siteB] = await Promise.all([
-      prisma.website.create({ data: { businessId: businessA.id, title: "CI Public A", slug: `ci-public-site-a-${suffix}`, status: "PUBLISHED", enabledModules: ["CONTENT", "INQUIRIES", "BOOKINGS"] } }),
-      prisma.website.create({ data: { businessId: businessB.id, title: "CI Public B", slug: `ci-public-site-b-${suffix}`, status: "PUBLISHED", enabledModules: ["CONTENT"] } })
+      prisma.website.create({ data: { businessId: businessA.id, title: "CI Public A", slug: `ci-public-site-a-${suffix}`, status: "PUBLISHED", privacyPolicyUrl: "https://example.test/privacy", enabledModules: ["CONTENT", "INQUIRIES", "BOOKINGS"] } }),
+      prisma.website.create({ data: { businessId: businessB.id, title: "CI Public B", slug: `ci-public-site-b-${suffix}`, status: "PUBLISHED", privacyPolicyUrl: "https://example.test/privacy", enabledModules: ["CONTENT"] } })
     ]);
+
+    const noConsent = await post(siteA.slug, { type: "INQUIRY", customerName: "No Consent", customerPhone: "09120000000", message: "No consent request" });
+    if (noConsent.status !== 400) throw new Error(`Missing privacy acknowledgement expected 400, received ${noConsent.status}`);
 
     const inquiry = await post(siteA.slug, {
       type: "INQUIRY", privacyAccepted: true, customerName: "آزمون مشتری", customerPhone: "09120000000",
