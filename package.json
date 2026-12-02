@@ -8,7 +8,8 @@
     "start": "next start",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:seed": "node prisma/seed.js"
+    "db:seed": "node prisma/seed.js",
+    "test:db": "node scripts/test-store-order-idempotency.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.10.1",
