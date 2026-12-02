@@ -30,6 +30,7 @@ export async function POST(request: Request) {
       phone:body.phone,
       address:body.address,
       offerings:body.offerings,
+      courses:body.courses,
     });
     if(!setup.ok)return NextResponse.json({error:setup.error},{status:setup.error.includes("کلینیک")?403:400});
     const {name,industryType,templateId}=setup;
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
       const business=await tx.business.create({data:{name,slug,category,phone:setup.phone||null,description:setup.description||null}});
       const website=await tx.website.create({data:{
         businessId:business.id,title:name,slug:websiteSlug,templateId,industryType,
-        enabledModules:getDefaultModules(industryType),content:buildStarterWebsiteContent(name,{description:setup.description,phone:setup.phone,address:setup.address,offerings:setup.offerings}),previewTokenHash,previewExpiresAt,status:"DRAFT"
+        enabledModules:getDefaultModules(industryType),content:buildStarterWebsiteContent(name,{description:setup.description,phone:setup.phone,address:setup.address,offerings:setup.offerings,courses:setup.courses}),previewTokenHash,previewExpiresAt,status:"DRAFT"
       }});
       await tx.businessInvitation.create({data:{
         businessId:business.id,tokenHash,expiresAt,createdBy:adminId
