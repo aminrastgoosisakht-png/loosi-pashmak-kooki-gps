@@ -40,7 +40,7 @@ assert.equal(starter.phone, "");
 assert.deepEqual(Array.from(starter.gallery), []);
 assert.equal(starter.setupChecklist.ownerApproval, false);
 
-const valid = factory.validateBusinessFactoryInput({ name: "تالادیس", industryType: "BEAUTY_ACADEMY", offerings: "کاشت ناخن\\nدوره آموزشی" });
+const valid = factory.validateBusinessFactoryInput({ name: "تالادیس", industryType: "BEAUTY_ACADEMY", offerings: "کاشت ناخن\nدوره آموزشی" });
 assert.equal(valid.ok, true);
 assert.equal(valid.templateId, "beauty-academy");
 assert.deepEqual(Array.from(valid.preset.modules), ["CONTENT", "CATALOG", "INQUIRIES", "BOOKINGS", "COURSES"]);
