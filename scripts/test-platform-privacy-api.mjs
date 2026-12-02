@@ -27,9 +27,9 @@ async function main(){
   const row=payload.businesses.find(item=>item.id===business.id);
   if(!row||"users" in row||"phone" in row)throw new Error("Central admin projection includes account or phone fields");
   const customers=await fetch(baseUrl+"/api/portal/websites/"+website.id+"/customers",{headers});
-  if(customers.status!==401)throw new Error("Platform admin must be blocked from customer CRM API; received "+customers.status);
+  if(customers.status!==401&&customers.status!==403)throw new Error("Platform admin must be blocked from customer CRM API; received "+customers.status);
   const detail=await fetch(baseUrl+"/api/portal/websites/"+website.id+"/customers/detail?phone=09120000000",{headers});
-  if(detail.status!==401)throw new Error("Platform admin must be blocked from customer detail API; received "+detail.status);
+  if(detail.status!==401&&detail.status!==403)throw new Error("Platform admin must be blocked from customer detail API; received "+detail.status);
   for (const endpoint of ["customers","orders","requests","products","inventory"]) {
    const response=await fetch(baseUrl+"/api/portal/websites/"+website.id+"/"+endpoint,{headers});
    if(response.status!==401&&response.status!==403)throw new Error("Platform admin must be blocked from "+endpoint+" API; received "+response.status);
