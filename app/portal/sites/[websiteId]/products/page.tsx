@@ -18,7 +18,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ websi
   } catch { redirect("/portal/login"); }
   const { websiteId } = await params;
   const website = await prisma.website.findFirst({ where: { id: websiteId, business: { users: { some: { userId } } } }, include: { business: true } });
-  if (!website) notFound();
+  if (!website || !website.enabledModules.includes("PRODUCTS")) notFound();
   const membership = await prisma.businessUser.findUnique({ where: { userId_businessId: { userId, businessId: website.businessId } }, select: { role: true } });
   if (!membership) notFound();
   const products = await prisma.product.findMany({ where: { businessId: website.businessId }, orderBy: { updatedAt: "desc" }, take: 500 });
