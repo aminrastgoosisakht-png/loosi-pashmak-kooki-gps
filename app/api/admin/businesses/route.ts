@@ -26,6 +26,10 @@ export async function POST(request: Request) {
       name:body.name,
       industryType:body.industryType??"GENERAL",
       templateId:body.templateId,
+      description:body.description,
+      phone:body.phone,
+      address:body.address,
+      offerings:body.offerings,
     });
     if(!setup.ok)return NextResponse.json({error:setup.error},{status:setup.error.includes("کلینیک")?403:400});
     const {name,industryType,templateId}=setup;
@@ -41,10 +45,10 @@ export async function POST(request: Request) {
     const previewExpiresAt=new Date(Date.now()+14*24*60*60*1000);
 
     const created=await prisma.$transaction(async tx=>{
-      const business=await tx.business.create({data:{name,slug,category}});
+      const business=await tx.business.create({data:{name,slug,category,phone:setup.phone||null,description:setup.description||null}});
       const website=await tx.website.create({data:{
         businessId:business.id,title:name,slug:websiteSlug,templateId,industryType,
-        enabledModules:getDefaultModules(industryType),content:buildStarterWebsiteContent(name),previewTokenHash,previewExpiresAt,status:"DRAFT"
+        enabledModules:getDefaultModules(industryType),content:buildStarterWebsiteContent(name,{description:setup.description,phone:setup.phone,address:setup.address,offerings:setup.offerings}),previewTokenHash,previewExpiresAt,status:"DRAFT"
       }});
       await tx.businessInvitation.create({data:{
         businessId:business.id,tokenHash,expiresAt,createdBy:adminId
