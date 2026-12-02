@@ -41,8 +41,8 @@ export async function GET(_request: Request, context: { params: Promise<{ websit
     const statuses = ["NEW", "CONFIRMED", "PREPARING", "DELIVERED", "CANCELLED"];
     if (status !== "ALL" && !statuses.includes(status)) return NextResponse.json({ error: "وضعیت سفارش معتبر نیست." }, { status: 400 });
     const createdAt: { gte?: Date; lt?: Date } = {};
-    if (from) createdAt.gte = new Date(from + "T00:00:00.000Z");
-    if (to) { const until = new Date(to + "T00:00:00.000Z"); until.setUTCDate(until.getUTCDate() + 1); createdAt.lt = until; }
+    if (from) createdAt.gte = new Date(from + "T00:00:00+03:30");
+    if (to) { const until = new Date(to + "T00:00:00+03:30"); until.setUTCDate(until.getUTCDate() + 1); createdAt.lt = until; }
     const where = {
       businessId: result.businessId,
       websiteId,
