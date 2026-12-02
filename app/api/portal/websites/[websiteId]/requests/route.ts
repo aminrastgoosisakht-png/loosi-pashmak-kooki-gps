@@ -13,11 +13,13 @@ async function access(websiteId: string) {
   if (!userId || session.role !== "CUSTOMER") return { error: "دسترسی مجاز نیست.", status: 403 as const };
   const membership = await prisma.businessUser.findFirst({
     where: { userId, business: { websites: { some: { id: websiteId } } } },
-    select: { businessId: true, role: true }
+    select: { businessId: true, role: true, business: { select: { websites: { where: { id: websiteId }, select: { enabledModules: true } } } } }
   });
   if (!membership || !["OWNER", "ADMIN", "STAFF"].includes(membership.role)) {
     return { error: "به درخواست‌های این کسب‌وکار دسترسی ندارید.", status: 403 as const };
   }
+  const enabled = membership.business.websites[0]?.enabledModules || [];
+  if (!enabled.includes("INQUIRIES") && !enabled.includes("BOOKINGS")) return { error: "ماژول درخواست‌ها و رزروها فعال نیست.", status: 403 as const };
   return { businessId: membership.businessId, role: membership.role };
 }
 
