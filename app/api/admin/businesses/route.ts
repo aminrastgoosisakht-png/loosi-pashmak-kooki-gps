@@ -4,8 +4,8 @@ import { randomBytes, createHash } from "crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
-import { getSiteTemplate } from "@/lib/site-templates";
-import { getDefaultModules, industryOptions, type IndustryType } from "@/lib/industry-config";
+import { buildStarterWebsiteContent, validateBusinessFactoryInput } from "@/lib/business-factory";
+import { getDefaultModules } from "@/lib/industry-config";
 
 async function requirePlatformAdmin() {
   const token=(await cookies()).get(SESSION_COOKIE)?.value;
@@ -22,15 +22,14 @@ export async function POST(request: Request) {
     const parsed=await readJsonBody(request,8*1024);
     if(!parsed.ok)return NextResponse.json({error:parsed.error},{status:parsed.status});
     const body=parsed.data;
-    const name=String(body.name??"").trim();
-    const templateId=String(body.templateId??"corporate");
-    const allowed=industryOptions.map(item=>item.id);
-    const industryType=String(body.industryType??"GENERAL") as IndustryType;
-    if(name.length<2||name.length>120||!getSiteTemplate(templateId)||!allowed.includes(industryType))
-      return NextResponse.json({error:"نام کسب‌وکار، نوع فعالیت یا قالب معتبر نیست."},{status:400});
-    if(industryType==="CLINIC")return NextResponse.json({error:"امکانات کلینیک و داده‌های سلامت تا تکمیل ارزیابی حقوقی و امنیتی غیرفعال هستند."},{status:403});
-
-    const category=industryOptions.find(item=>item.id===industryType)?.title??"عمومی";
+    const setup=validateBusinessFactoryInput({
+      name:body.name,
+      industryType:body.industryType??"GENERAL",
+      templateId:body.templateId,
+    });
+    if(!setup.ok)return NextResponse.json({error:setup.error},{status:setup.error.includes("کلینیک")?403:400});
+    const {name,industryType,templateId}=setup;
+    const category=setup.preset.industryTitle;
     const base=name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"business";
     const slug=base+"-"+randomBytes(3).toString("hex");
     const websiteSlug="site-"+slug+"-"+randomBytes(3).toString("hex");
@@ -42,7 +41,7 @@ export async function POST(request: Request) {
       const business=await tx.business.create({data:{name,slug,category}});
       const website=await tx.website.create({data:{
         businessId:business.id,title:name,slug:websiteSlug,templateId,industryType,
-        enabledModules:getDefaultModules(industryType),status:"DRAFT"
+        enabledModules:getDefaultModules(industryType),content:buildStarterWebsiteContent(name),status:"DRAFT"
       }});
       await tx.businessInvitation.create({data:{
         businessId:business.id,tokenHash,expiresAt,createdBy:adminId
