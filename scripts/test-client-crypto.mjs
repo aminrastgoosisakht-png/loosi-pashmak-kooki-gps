@@ -21,9 +21,9 @@ const privateData = { name: "نمونه آزمایشی", phone: "+989120000000",
 const encrypted = await cryptoModule.encryptPrivatePayload(privateData, key, 1);
 assert.equal(JSON.stringify(await cryptoModule.decryptPrivatePayload(encrypted, key)), JSON.stringify(privateData));
 const publicEncrypted = await cryptoModule.encryptPublicPayload(bundle.publicKeyJwk, { customer: privateData }, 1);
-// The owner can decrypt public-form payloads using the same business data key.
+// The owner decrypts the public form using the owner-held RSA private key.
 const publicPlain = await cryptoModule.decryptPublicPayload(publicEncrypted, privateKey);
-assert.deepEqual(publicPlain.payload, { customer: privateData });
+assert.deepEqual(publicPlain, { customer: privateData });
 const tampered = { ...encrypted, ciphertext: encrypted.ciphertext.slice(0, -4) + "AAAA" };
 await assert.rejects(() => cryptoModule.decryptPrivatePayload(tampered, key));
 await assert.rejects(() => cryptoModule.unlockBusinessDataKey(bundle, "this is the wrong passphrase"));
