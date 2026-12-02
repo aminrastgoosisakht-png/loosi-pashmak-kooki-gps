@@ -34,7 +34,7 @@ export default function OrderManager({websiteId}:{websiteId:string}){
  }
  const filtered=orders.filter(o=>(statusFilter==="ALL"||o.status===statusFilter)&&(!query||[o.orderNumber,o.customerName,o.customerPhone].some(v=>v.toLowerCase().includes(query.toLowerCase()))));
  function exportCsv(){
-  const escape=(value:unknown)=>'"'+String(value??"").replace(/"/g,'""')+'"';
+  const escape=(value:unknown)=>{let text=String(value??"");if(/^[=+@\\-\\t\\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
   const rows=[["شماره سفارش","نام مشتری","تلفن","نشانی","وضعیت","اقلام","مبلغ (تومان)","تاریخ ثبت"],
    ...filtered.map(o=>[o.orderNumber,o.customerName,o.customerPhone,o.deliveryAddress,labels[o.status]||o.status,o.items.map(i=>i.productName+" × "+i.quantity).join("؛ "),o.total,new Date(o.createdAt).toISOString()])];
   const csv="\uFEFF"+rows.map(row=>row.map(escape).join(",")).join("\r\n");
