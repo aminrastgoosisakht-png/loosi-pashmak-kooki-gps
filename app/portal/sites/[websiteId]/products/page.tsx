@@ -24,7 +24,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ websi
   const products = await prisma.product.findMany({ where: { businessId: website.businessId }, orderBy: { updatedAt: "desc" }, take: 500 });
   const initialProducts = products.map(p => ({ id:p.id, name:p.name, barcode:p.barcode, price:p.price, salePrice:p.salePrice, stock:p.stock, lowStockThreshold:p.lowStockThreshold, description:p.description, category:p.category, imageUrl:p.imageUrl, isActive:p.isActive }));
   return <main className="admin-page">
-    <header className="admin-header"><Link href="/portal" className="brand-mark">D</Link><div><b>DENASIL</b><small>مدیریت محصولات</small></div><Link href={"/portal/sites/"+websiteId}>بازگشت به وب‌سایت</Link></header>
+    <header className="admin-header"><Link href="/portal" className="brand-mark">D</Link><div><b>DENASIL</b><small>مدیریت محصولات</small></div><Link href={"/portal/sites/"+websiteId+"/inventory"}>گردش و مدیریت انبار ←</Link><Link href={"/portal/sites/"+websiteId}>بازگشت به وب‌سایت</Link></header>
     <section className="admin-welcome"><span className="eyebrow">PRODUCT CATALOG</span><h1>محصولات {website.business.name}</h1><p>بارکد کالا را با دوربین موبایل اسکن کنید یا دستی وارد کنید؛ سپس نام، قیمت و موجودی را ثبت کنید.</p></section>
     <ProductManager websiteId={websiteId} initialProducts={initialProducts} canEdit={["OWNER","ADMIN","EDITOR"].includes(membership.role)} canDelete={["OWNER","ADMIN"].includes(membership.role)} />
   </main>;
