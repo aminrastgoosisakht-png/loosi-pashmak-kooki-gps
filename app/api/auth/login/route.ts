@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const body = parsedBody.data;
     const email = String(body.email ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
-    if (!email || !password || password.length > 200) {
+    if (!email || email.length > 254 || !password || password.length > 200) {
       return NextResponse.json({ error: "ایمیل و رمز عبور را وارد کنید." }, { status: 400 });
     }
 
