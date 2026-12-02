@@ -125,7 +125,7 @@ export async function unlockBusinessPrivateKey(bundle: BusinessKeyBundle, passph
   const privatePkcs8 = await webCrypto().subtle.decrypt(
     { name: "AES-GCM", iv: asBufferSource(fromBase64(backup.nonce)), additionalData: asBufferSource(encoder.encode("DENASIL-PRIVATE-KEY-V1")) },
     backupKey,
-    fromBase64(backup.ciphertext)
+    asBufferSource(fromBase64(backup.ciphertext))
   );
   return webCrypto().subtle.importKey("pkcs8", privatePkcs8,
     { name: "RSA-OAEP", hash: "SHA-256" }, false, ["unwrapKey", "decrypt"]);
