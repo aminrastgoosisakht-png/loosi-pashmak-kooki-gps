@@ -63,6 +63,8 @@ jobs:
         run: npm run test:admin-bootstrap
       - name: آزمون رمزنگاری مرورگر و تشخیص دستکاری داده
         run: npm run test:crypto
+      - name: آزمون کارخانه تولید کسب‌وکارها و قالب‌های صنفی
+        run: npm run test:factory
       - name: بررسی TypeScript
         run: npx tsc --noEmit
       - name: ساخت نسخه Next.js
