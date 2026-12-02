@@ -25,25 +25,25 @@ async function main() {
     ]);
 
     const inquiry = await post(siteA.slug, {
-      type: "INQUIRY", customerName: "آزمون مشتری", customerPhone: "09120000000",
+      type: "INQUIRY", privacyAccepted: true, customerName: "آزمون مشتری", customerPhone: "09120000000",
       customerEmail: "ci@example.test", subject: "آزمون", message: "درخواست آزمایشی"
     });
     if (inquiry.status !== 201) throw new Error(`Inquiry API expected 201, received ${inquiry.status}: ${await inquiry.text()}`);
 
     const booking = await post(siteA.slug, {
-      type: "BOOKING", customerName: "آزمون رزرو", customerPhone: "09121111111",
+      type: "BOOKING", privacyAccepted: true, customerName: "آزمون رزرو", customerPhone: "09121111111",
       requestedAt: new Date(Date.now() + 86400000).toISOString()
     });
     if (booking.status !== 201) throw new Error(`Booking API expected 201, received ${booking.status}: ${await booking.text()}`);
 
     const disabled = await post(siteB.slug, {
-      type: "BOOKING", customerName: "آزمون", customerPhone: "09122222222",
+      type: "BOOKING", privacyAccepted: true, customerName: "آزمون", customerPhone: "09122222222",
       requestedAt: new Date(Date.now() + 86400000).toISOString()
     });
     if (disabled.status !== 403) throw new Error(`Disabled booking module expected 403, received ${disabled.status}`);
 
     const invalid = await post(siteA.slug, {
-      type: "INQUIRY", customerName: "آزمون", customerPhone: "bad",
+      type: "INQUIRY", privacyAccepted: true, customerName: "آزمون", customerPhone: "bad",
       message: "درخواست نامعتبر"
     });
     if (invalid.status !== 400) throw new Error(`Invalid phone expected 400, received ${invalid.status}`);
@@ -58,7 +58,7 @@ async function main() {
     if (spam.status !== 202) throw new Error(`Honeypot expected 202, received ${spam.status}`);
 
     const stored = await prisma.customerRequest.findMany({ where: { websiteId: siteA.id } });
-    if (stored.length !== 2 || stored.filter(item => item.type === "BOOKING").length !== 1) {
+    if (stored.length !== 2 || stored.filter(item => item.type === "BOOKING").length !== 1 || stored.some(item => item.privacyNoticeVersion !== "2026-12-02-v1" || !item.privacyNoticeAcceptedAt)) {
       throw new Error(`Expected exactly two legitimate requests, found ${stored.length}`);
     }
     const otherTenant = await prisma.customerRequest.count({ where: { websiteId: siteB.id } });
