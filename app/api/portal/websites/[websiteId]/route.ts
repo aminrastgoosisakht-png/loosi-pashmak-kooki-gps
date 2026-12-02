@@ -15,7 +15,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
     const { websiteId } = await context.params;
     const membership = await prisma.businessUser.findFirst({
       where: { userId, business: { websites: { some: { id: websiteId } } } },
-      select: { role: true }
+      select: { businessId: true, role: true }
     });
     if (!membership || !["OWNER", "ADMIN", "EDITOR"].includes(membership.role)) {
       return NextResponse.json({ error: "شما اجازه ویرایش این وب‌سایت را ندارید." }, { status: 403 });
@@ -32,11 +32,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
     }
     if (!getSiteTemplate(templateId)) return NextResponse.json({ error: "قالب انتخاب‌شده معتبر نیست." }, { status: 400 });
 
-    const website = await prisma.website.update({
-      where: { id: websiteId },
+    const updated = await prisma.website.updateMany({
+      where: { id: websiteId, businessId: membership.businessId },
       data: { title, templateId, content: { heroTitle, description, phone } }
     });
-    return NextResponse.json({ ok: true, website: { id: website.id, title: website.title, templateId: website.templateId } });
+    if (!updated.count) return NextResponse.json({ error: "وب‌سایت پیدا نشد." }, { status: 404 });
+    return NextResponse.json({ ok: true, website: { id: websiteId, title, templateId } });
   } catch {
     return NextResponse.json({ error: "ذخیره تغییرات انجام نشد. تنظیمات سامانه را بررسی کنید." }, { status: 500 });
   }
