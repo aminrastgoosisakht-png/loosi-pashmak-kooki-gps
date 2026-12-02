@@ -178,6 +178,7 @@ model StoreOrder {
 
   @@index([businessId, status, createdAt])
   @@index([websiteId, createdAt])
+  @@index([websiteId, customerPhone, createdAt])
   @@unique([websiteId, idempotencyKey])
 }
 
@@ -214,5 +215,6 @@ model CustomerRequest {
   updatedAt   DateTime             @updatedAt
 
   @@index([businessId, status, createdAt])
-  @@index([websiteId, type, createdAt])\n  @@index([websiteId, customerPhone, createdAt])
+  @@index([websiteId, type, createdAt])
+  @@index([websiteId, customerPhone, createdAt])\n  @@index([websiteId, customerPhone, createdAt])
 }
