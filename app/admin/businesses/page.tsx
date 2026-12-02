@@ -3,7 +3,7 @@ import {FormEvent,useEffect,useState} from "react";
 import {industryOptions,type IndustryType} from "@/lib/industry-config";
 import {siteTemplates,getRecommendedTemplate} from "@/lib/site-templates";
 
-type Created={businessId:string;inviteUrl:string;expiresAt:string;message:string};
+type Created={businessId:string;inviteUrl:string;previewUrl:string;previewExpiresAt:string;expiresAt:string;message:string;templateId:string};
 type BusinessRow={
  id:string;name:string;slug:string;category:string|null;createdAt:string;
  websites:{id:string;title:string;slug:string;status:string;templateId:string;enabledModules:string[]}[];
@@ -24,7 +24,7 @@ export default function BusinessesPage(){
   e.preventDefault();setBusy(true);setError("");setCreated(null);setCopied(false);
   try{
    const r=await fetch("/api/admin/businesses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,industryType,templateId})});
-   const d=await r.json();if(!r.ok)setError(d.error||"ثبت انجام نشد.");else{setCreated({...d,inviteUrl:new URL(d.inviteUrl,window.location.origin).toString()});setName("");await loadBusinesses();}
+   const d=await r.json();if(!r.ok)setError(d.error||"ثبت انجام نشد.");else{setCreated({...d,inviteUrl:new URL(d.inviteUrl,window.location.origin).toString(),previewUrl:new URL(d.previewUrl,window.location.origin).toString()});setName("");await loadBusinesses();}
   }catch{setError("ارتباط با سرور برقرار نشد.");}finally{setBusy(false);}
  }
  async function copyInvite(){if(!created)return;try{await navigator.clipboard.writeText(created.inviteUrl);setCopied(true);}catch{setCopied(false);}}
@@ -42,7 +42,7 @@ export default function BusinessesPage(){
    <label>قالب اولیه وب‌سایت</label><select value={templateId} onChange={e=>setTemplateId(e.target.value)}>{siteTemplates.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select><p className="module-roadmap-note">قالب پیشنهادی بر اساس صنف به‌صورت خودکار انتخاب می‌شود؛ در صورت نیاز می‌توانید آن را تغییر دهید. محتوای واقعی، عکس‌ها و قیمت‌ها باید از مالک دریافت شوند.</p>
    <button disabled={busy}>{busy?"در حال ایجاد...":"ایجاد فضای کسب‌وکار و پیوند دعوت مالک"}</button>{error&&<div className="form-error">{error}</div>}
   </form>
-  {created&&<section className="credential-box"><h2>فضای کسب‌وکار ایجاد شد</h2><p>{created.message}</p><div><span>شناسه داخلی کسب‌وکار</span><b dir="ltr">{created.businessId}</b></div><div><span>اعتبار پیوند دعوت تا</span><b>{new Date(created.expiresAt).toLocaleString("fa-IR")}</b></div><label>پیوند یک‌بارمصرف برای مالک کسب‌وکار</label><input dir="ltr" readOnly value={created.inviteUrl}/><button type="button" onClick={copyInvite}>{copied?"پیوند کپی شد":"کپی پیوند دعوت"}</button><p className="warning-text">این پیوند را از مسیر امن مستقیماً به مالک بدهید؛ آن را باز نکنید، در پیام عمومی نفرستید و پس از تحویل نگه ندارید. مالک با این پیوند ایمیل و رمز شخصی خودش را ثبت می‌کند. پیوند پس از یک‌بار استفاده یا ۷۲ ساعت منقضی می‌شود.</p><a href="/portal/login">صفحه ورود مالک کسب‌وکار ←</a></section>}
+  {created&&<section className="credential-box"><h2>فضای کسب‌وکار ایجاد شد</h2><p>{created.message}</p><div><span>شناسه داخلی کسب‌وکار</span><b dir="ltr">{created.businessId}</b></div><div><span>اعتبار پیوند دعوت تا</span><b>{new Date(created.expiresAt).toLocaleString("fa-IR")}</b></div><label>پیوند یک‌بارمصرف برای مالک کسب‌وکار</label><input dir="ltr" readOnly value={created.inviteUrl}/><button type="button" onClick={copyInvite}>{copied?"پیوند کپی شد":"کپی پیوند دعوت"}</button><p className="warning-text">این پیوند را از مسیر امن مستقیماً به مالک بدهید؛ آن را باز نکنید، در پیام عمومی نفرستید و پس از تحویل نگه ندارید. مالک با این پیوند ایمیل و رمز شخصی خودش را ثبت می‌کند. پیوند پس از یک‌بار استفاده یا ۷۲ ساعت منقضی می‌شود.</p><div className="admin-note"><h3>پیش‌نمایش قابل ارسال به مشتری</h3><p>این پیوند فقط برای نمایش نسخه منتشرنشده است و ۱۴ روز اعتبار دارد.</p><a href={created.previewUrl} target="_blank" rel="noreferrer">باز کردن پیش‌نمایش اختصاصی ←</a><p dir="ltr" style={{overflowWrap:"anywhere"}}>{created.previewUrl}</p></div><a href="/portal/login">صفحه ورود مالک کسب‌وکار ←</a></section>}
   <section className="business-directory">
    <div className="section-head"><div><span className="eyebrow">OPERATIONAL DIRECTORY</span><h2>فهرست فنی کسب‌وکارها</h2></div><button type="button" onClick={()=>{setLoading(true);void loadBusinesses();}}>به‌روزرسانی</button></div>
    {listError&&<div className="form-error">{listError}</div>}
