@@ -67,11 +67,23 @@ jobs:
           fi
           grep -qi "DENASIL" /tmp/denasil-home.html
           curl --silent --show-error --fail http://127.0.0.1:8787/login -o /tmp/denasil-login.html
+          grep -qi "DENASIL" /tmp/denasil-login.html
+          curl --silent --show-error --fail http://127.0.0.1:8787/portal/login -o /tmp/denasil-portal-login.html
+          grep -q "ورود به پنل کسب‌وکار" /tmp/denasil-portal-login.html
 
-          # GET is intentionally unsupported by the login API route (405),
+          # Protected pages must redirect unauthenticated visitors to login.
+          admin_status=$(curl --silent --output /tmp/denasil-admin.txt --write-out "%{http_code}" http://127.0.0.1:8787/admin)
+          test "$admin_status" = "307"
+          grep -qi "/login" /tmp/denasil-admin.txt || true
+          portal_status=$(curl --silent --output /tmp/denasil-portal.txt --write-out "%{http_code}" http://127.0.0.1:8787/portal)
+          test "$portal_status" = "307"
+
+          # GET is intentionally unsupported by login API routes (405),
           # but must pass middleware; 401 would mean middleware blocks login.
           login_api_status=$(curl --silent --output /tmp/denasil-login-api.txt --write-out "%{http_code}" http://127.0.0.1:8787/api/portal/login)
           test "$login_api_status" = "405"
+          admin_login_api_status=$(curl --silent --output /tmp/denasil-admin-login-api.txt --write-out "%{http_code}" http://127.0.0.1:8787/api/auth/login)
+          test "$admin_login_api_status" = "405"
       - name: بستن Worker محلی
         if: always()
         run: if [ -f /tmp/denasil-wrangler.pid ]; then kill "$(cat /tmp/denasil-wrangler.pid)" 2>/dev/null || true; fi
