@@ -24,6 +24,7 @@ export default function BusinessesPage() {
       <label>ایمیل مدیر کسب‌وکار</label><input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="manager@example.com"/>
       <label>نوع کسب‌وکار</label><select value={industryType} onChange={e=>setIndustryType(e.target.value as IndustryType)}>{industryOptions.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select>
       <div className="admin-note"><b>ماژول‌هایی که فعال می‌شوند:</b><p>{selected.modules.map(id=>({CONTENT:"محتوا",CATALOG:"کاتالوگ",PRODUCTS:"محصولات",ORDERS:"سفارش‌ها",BOOKINGS:"رزرو و نوبت‌دهی",INQUIRIES:"درخواست و استعلام",CRM:"مدیریت مشتریان",INVENTORY:"انبار",QUOTATIONS:"پیش‌فاکتور",COURSES:"دوره‌ها",PROPERTY_LISTINGS:"فایل املاک",REPAIR_JOBS:"پرونده تعمیرات"}[id])).join("، ")}</p></div>
+      <p className="module-roadmap-note">امکاناتی مانند CRM پیشرفته، فایل املاک، مدیریت دوره‌ها، پیش‌فاکتور صنعتی و پرونده تعمیرات در مراحل بعدی توسعه فعال می‌شوند و فعلاً به‌عنوان قابلیت عملیاتی نمایش داده نمی‌شوند.</p>
       <label>قالب اولیه وب‌سایت</label><select value={templateId} onChange={e=>setTemplateId(e.target.value)}><option value="corporate">شرکتی و خدماتی</option><option value="store">فروشگاهی</option><option value="industrial">صنعتی و تولیدی</option></select>
       <label>شماره تماس (اختیاری)</label><input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="شماره تماس"/>
       <button disabled={busy}>{busy?"در حال ایجاد...":"ایجاد کسب‌وکار و حساب مدیر"}</button>{error&&<div className="form-error">{error}</div>}
