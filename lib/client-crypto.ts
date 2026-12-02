@@ -19,6 +19,7 @@ export type CipherEnvelope = {
   nonce: string;
   ciphertext: string;
   keyVersion: number;
+  wrappedKey?: string;
 };
 export type ProtectedPrivateKey = {
   v: 1;
@@ -107,8 +108,8 @@ export async function createBusinessKeyBundle(passphrase: string, keyVersion = 1
   };
 }
 
-/** Unlock only in the owner's browser. Wrong passphrases fail authentication; no recovery bypass exists. */
-export async function unlockBusinessDataKey(bundle: BusinessKeyBundle, passphrase: string): Promise<CryptoKey> {
+/** Unlock the owner-held RSA private key in memory; never send this CryptoKey to an API. */
+export async function unlockBusinessPrivateKey(bundle: BusinessKeyBundle, passphrase: string): Promise<CryptoKey> {
   if (bundle?.v !== 1 || bundle.protectedPrivateKey?.v !== 1) throw new Error("UNSUPPORTED_KEY_BUNDLE");
   assertPassphrase(passphrase);
   const backup = bundle.protectedPrivateKey;
@@ -121,41 +122,52 @@ export async function unlockBusinessDataKey(bundle: BusinessKeyBundle, passphras
     backupKey,
     fromBase64(backup.ciphertext)
   );
-  const privateKey = await webCrypto().subtle.importKey(
-    "pkcs8", privatePkcs8,
-    { name: "RSA-OAEP", hash: "SHA-256" },
-    false, ["unwrapKey", "decrypt"]
-  );
+  return webCrypto().subtle.importKey("pkcs8", privatePkcs8,
+    { name: "RSA-OAEP", hash: "SHA-256" }, false, ["unwrapKey", "decrypt"]);
+}
+
+/** Unlock only in the owner's browser. Wrong passphrases fail authentication; no recovery bypass exists. */
+export async function unlockBusinessDataKey(bundle: BusinessKeyBundle, passphrase: string): Promise<CryptoKey> {
+  if (bundle?.v !== 1 || bundle.protectedPrivateKey?.v !== 1) throw new Error("UNSUPPORTED_KEY_BUNDLE");
+  assertPassphrase(passphrase);
+  const backup = bundle.protectedPrivateKey;
+  if (backup.iterations !== PBKDF2_ITERATIONS || backup.kdf !== "PBKDF2-SHA-256" || backup.cipher !== "AES-256-GCM") {
+    throw new Error("UNSUPPORTED_KEY_PROTECTION");
+  }
+  const privateKey = await unlockBusinessPrivateKey(bundle, passphrase);
   return webCrypto().subtle.unwrapKey(
     "raw", fromBase64(bundle.wrappedDataKey), privateKey, { name: "RSA-OAEP" },
     { name: "AES-GCM", length: AES_LENGTH }, false, ["encrypt", "decrypt"]
   );
 }
 
-/** Public website form: encrypt a JSON payload using the published public key only. */
+/** Public website form: hybrid encryption. The random AES key is wrapped with the published RSA public key. */
 export async function encryptPublicPayload(publicKeyJwk: JsonWebKey, payload: unknown, keyVersion: number): Promise<CipherEnvelope> {
   if (!Number.isSafeInteger(keyVersion) || keyVersion < 1) throw new Error("INVALID_KEY_VERSION");
   const publicKey = await webCrypto().subtle.importKey(
-    "jwk", publicKeyJwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["unwrapKey", "encrypt"]
+    "jwk", publicKeyJwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["wrapKey"]
   );
-  // RSA-OAEP is used only to wrap the randomly generated AES key; payload size is not RSA-limited.
   const dataKey = await webCrypto().subtle.generateKey({ name: "AES-GCM", length: AES_LENGTH }, true, ["encrypt"]);
   const wrappedKey = await webCrypto().subtle.wrapKey("raw", dataKey, publicKey, { name: "RSA-OAEP" });
   const nonce = randomBytes(12);
-  const plaintext = encoder.encode(JSON.stringify({ payload, wrappedKey: toBase64(new Uint8Array(wrappedKey)) }));
   const ciphertext = await webCrypto().subtle.encrypt(
     { name: "AES-GCM", iv: nonce, additionalData: encoder.encode("DENASIL-PUBLIC-PAYLOAD-V1:" + keyVersion) },
     dataKey,
-    plaintext
+    encoder.encode(JSON.stringify(payload))
   );
-  return { v: 1, alg: "AES-256-GCM", nonce: toBase64(nonce), ciphertext: toBase64(new Uint8Array(ciphertext)), keyVersion };
+  return { v: 1, alg: "AES-256-GCM", nonce: toBase64(nonce),
+    ciphertext: toBase64(new Uint8Array(ciphertext)), wrappedKey: toBase64(new Uint8Array(wrappedKey)), keyVersion };
 }
 
-/** Owner-side decryption for a public-form envelope. */
-export async function decryptPublicPayload(envelope: CipherEnvelope, dataKey: CryptoKey): Promise<unknown> {
-  if (envelope?.v !== 1 || envelope.alg !== "AES-256-GCM" || !Number.isSafeInteger(envelope.keyVersion)) {
+/** Owner-side decryption of a public form envelope using the unlocked RSA private key. */
+export async function decryptPublicPayload(envelope: CipherEnvelope, privateKey: CryptoKey): Promise<unknown> {
+  if (envelope?.v !== 1 || envelope.alg !== "AES-256-GCM" || !envelope.wrappedKey || !Number.isSafeInteger(envelope.keyVersion)) {
     throw new Error("UNSUPPORTED_CIPHER_ENVELOPE");
   }
+  const dataKey = await webCrypto().subtle.unwrapKey(
+    "raw", fromBase64(envelope.wrappedKey), privateKey, { name: "RSA-OAEP" },
+    { name: "AES-GCM", length: AES_LENGTH }, false, ["decrypt"]
+  );
   const plaintext = await webCrypto().subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64(envelope.nonce), additionalData: encoder.encode("DENASIL-PUBLIC-PAYLOAD-V1:" + envelope.keyVersion) },
     dataKey,
