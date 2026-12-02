@@ -77,6 +77,6 @@ export function validateBusinessFactoryInput(input: {
   const address = typeof input.address === "string" ? input.address.trim() : "";
   const offeringsText = typeof input.offerings === "string" ? input.offerings : "";
   if (description.length > 1000 || phone.length > 40 || address.length > 300 || offeringsText.length > 2000) return { ok: false as const, error: "یکی از اطلاعات معرفی بیش از حد طولانی است." };
-  const offerings = offeringsText.split(/\\r?\\n|,/).map((item) => item.trim()).filter(Boolean).slice(0, 20);
+  const offerings = offeringsText.split(/\r?\n|,/).map((item) => item.trim()).filter(Boolean).slice(0, 20);
   return { ok: true as const, name, industryType, templateId, preset, description, phone, address, offerings };
 }
