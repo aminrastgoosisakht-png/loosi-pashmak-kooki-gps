@@ -16,8 +16,9 @@ export default async function PublicWebsitePage({ params }: { params: Promise<{ 
   const sections = template?.sections || ["صفحه اصلی", "درباره ما", "خدمات", "تماس با ما"];
   const enabledModules = website.enabledModules as SiteModule[];
   const hasStorefront = isModuleEnabled(enabledModules, "PRODUCTS") && isModuleEnabled(enabledModules, "ORDERS");
-  const hasInquiry = isModuleEnabled(enabledModules, "INQUIRIES");
-  const hasBooking = isModuleEnabled(enabledModules, "BOOKINGS");
+  const healthDataRestricted = website.industryType === "CLINIC";
+  const hasInquiry = !healthDataRestricted && isModuleEnabled(enabledModules, "INQUIRIES");
+  const hasBooking = !healthDataRestricted && isModuleEnabled(enabledModules, "BOOKINGS");
   let privacyPolicyUrl: string | null = null;
   if (website.privacyPolicyUrl) { try { const policy = new URL(website.privacyPolicyUrl); if (policy.protocol === "https:") privacyPolicyUrl = policy.toString(); } catch { privacyPolicyUrl = null; } }
   return <main className="public-site" dir="rtl">
