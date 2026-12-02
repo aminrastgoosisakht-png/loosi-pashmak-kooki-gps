@@ -153,7 +153,7 @@ export async function encryptPublicPayload(publicKeyJwk: JsonWebKey, payload: un
   const ciphertext = await webCrypto().subtle.encrypt(
     { name: "AES-GCM", iv: nonce, additionalData: encoder.encode("DENASIL-PUBLIC-PAYLOAD-V1:" + keyVersion) },
     dataKey,
-    encoder.encode(JSON.stringify(payload))
+    asBufferSource(encoder.encode(JSON.stringify(payload)))
   );
   return { v: 1, alg: "AES-256-GCM", nonce: toBase64(nonce),
     ciphertext: toBase64(new Uint8Array(ciphertext)), wrappedKey: toBase64(new Uint8Array(wrappedKey)), keyVersion };
@@ -171,7 +171,7 @@ export async function decryptPublicPayload(envelope: CipherEnvelope, privateKey:
   const plaintext = await webCrypto().subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64(envelope.nonce), additionalData: encoder.encode("DENASIL-PUBLIC-PAYLOAD-V1:" + envelope.keyVersion) },
     dataKey,
-    fromBase64(envelope.ciphertext)
+    asBufferSource(fromBase64(envelope.ciphertext))
   );
   return JSON.parse(decoder.decode(plaintext));
 }
