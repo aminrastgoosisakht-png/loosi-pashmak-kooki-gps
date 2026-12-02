@@ -86,15 +86,9 @@
 ### مرحله B — تثبیت امنیت و multi-tenant
 - [انجام‌شده در شاخه آزمایشی] اصلاح middleware و باز کردن endpoint ورود مشتری بدون نشست؛ آزمون رگرسیون برای پاسخ 405 به GET روی endpoint ورود اضافه شده است.
 - [انجام‌شده در شاخه آزمایشی] محدود کردن عملیات ویرایش و انتشار وب‌سایت به ترکیب شناسه سایت و businessId عضویت مجاز.
-- اجرای آزمون جداسازی چندمشتری و بازبینی همه APIها
-- توحید helperهای authorization و tenant context
-- rate limiting، CSRF/Origin، audit events و مدیریت نشست
-
-### مرحله B — موارد باقی‌مانده
-- اصلاح middleware
-- توحید helperهای authorization و tenant context
-- تست عدم دسترسی مشتری A به داده مشتری B
-- rate limiting، CSRF/Origin، audit events و مدیریت نشست
+- [باقی‌مانده] توحید helperهای authorization و tenant context.
+- [باقی‌مانده] آزمون عدم دسترسی مشتری A به داده مشتری B و بازبینی همه APIها.
+- [باقی‌مانده] rate limiting، CSRF/Origin، audit events و مدیریت نشست.
 
 ### مرحله C — موتور سایت و ماژول‌ها
 - registry و manifest واقعی ماژول‌ها
