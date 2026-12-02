@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CustomerRequestType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readJsonBody } from "@/lib/request-body";
 import { isModuleEnabled, type SiteModule } from "@/lib/industry-config";
@@ -21,9 +22,8 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
 
     const modules = website.enabledModules as SiteModule[];
     const type = String(body.type || "INQUIRY");
-    if (type !== "INQUIRY" && type !== "BOOKING") {
-      return NextResponse.json({ error: "نوع درخواست معتبر نیست." }, { status: 400 });
-    }
+    if (type !== "INQUIRY" && type !== "BOOKING") return NextResponse.json({ error: "نوع درخواست معتبر نیست." }, { status: 400 });
+    const requestType = type as CustomerRequestType;
     if (type === "INQUIRY" && !isModuleEnabled(modules, "INQUIRIES")) {
       return NextResponse.json({ error: "فرم درخواست در این وب‌سایت فعال نیست." }, { status: 403 });
     }
@@ -65,7 +65,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
       data: {
         businessId: website.businessId,
         websiteId: website.id,
-        type,
+        type: requestType,
         customerName,
         customerPhone,
         customerEmail: customerEmail || null,
