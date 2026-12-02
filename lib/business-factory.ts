@@ -28,7 +28,7 @@ export function getBusinessFactoryPreset(industryType: IndustryType): BusinessFa
   };
 }
 
-export function buildStarterWebsiteContent(businessName: string, details?: { description?: string; phone?: string; address?: string; offerings?: string[] }) {
+export function buildStarterWebsiteContent(businessName: string, details?: { description?: string; phone?: string; address?: string; offerings?: string[]; courses?: string[] }) {
   const name = businessName.trim();
   return {
     schemaVersion: 1,
@@ -41,7 +41,7 @@ export function buildStarterWebsiteContent(businessName: string, details?: { des
     socialLinks: [],
     gallery: [],
     services: (details?.offerings ?? []).slice(0, 20).map((title) => ({ title: title.trim() })).filter((item) => item.title.length > 0),
-    courses: [],
+    courses: (details?.courses ?? []).slice(0, 20).map((title) => ({ title: title.trim() })).filter((item) => item.title.length > 0),
     setupStatus: "NEEDS_OWNER_CONTENT",
     setupChecklist: {
       businessDescription: false,
@@ -62,6 +62,7 @@ export function validateBusinessFactoryInput(input: {
   phone?: unknown;
   address?: unknown;
   offerings?: unknown;
+  courses?: unknown;
 }) {
   const name = typeof input.name === "string" ? input.name.trim() : "";
   const industryType = String(input.industryType ?? "") as IndustryType;
@@ -76,7 +77,9 @@ export function validateBusinessFactoryInput(input: {
   const phone = typeof input.phone === "string" ? input.phone.trim() : "";
   const address = typeof input.address === "string" ? input.address.trim() : "";
   const offeringsText = typeof input.offerings === "string" ? input.offerings : "";
-  if (description.length > 1000 || phone.length > 40 || address.length > 300 || offeringsText.length > 2000) return { ok: false as const, error: "یکی از اطلاعات معرفی بیش از حد طولانی است." };
+  const coursesText = typeof input.courses === "string" ? input.courses : "";
+  if (description.length > 1000 || phone.length > 40 || address.length > 300 || offeringsText.length > 2000 || coursesText.length > 2000) return { ok: false as const, error: "یکی از اطلاعات معرفی بیش از حد طولانی است." };
   const offerings = offeringsText.split(/\r?\n|,/).map((item) => item.trim()).filter(Boolean).slice(0, 20);
-  return { ok: true as const, name, industryType, templateId, preset, description, phone, address, offerings };
+  const courses = coursesText.split(/\r?\n|,/).map((item) => item.trim()).filter(Boolean).slice(0, 20);
+  return { ok: true as const, name, industryType, templateId, preset, description, phone, address, offerings, courses };
 }
