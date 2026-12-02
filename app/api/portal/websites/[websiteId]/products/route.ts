@@ -12,9 +12,10 @@ async function access(websiteId: string) {
   if (!userId || session.role !== "CUSTOMER") return { error: "دسترسی مجاز نیست.", status: 403 as const };
   const membership = await prisma.businessUser.findFirst({
     where: { userId, business: { websites: { some: { id: websiteId } } } },
-    select: { businessId: true, role: true }
+    select: { businessId: true, role: true, business: { select: { websites: { where: { id: websiteId }, select: { enabledModules: true } } } } }
   });
   if (!membership || !["OWNER", "ADMIN", "EDITOR", "STAFF"].includes(membership.role)) return { error: "به این فهرست محصولات دسترسی ندارید.", status: 403 as const };
+  if (!membership.business.websites.some(site => site.enabledModules.includes("PRODUCTS"))) return { error: "ماژول محصولات برای این وب‌سایت فعال نیست.", status: 403 as const };
   return { businessId: membership.businessId, role: membership.role };
 }
 
