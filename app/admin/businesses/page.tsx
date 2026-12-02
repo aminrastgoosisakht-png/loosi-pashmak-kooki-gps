@@ -35,7 +35,7 @@ export default function BusinessesPage(){
   <section className="admin-note"><h2>ایجاد فضای کسب‌وکار</h2><p>نوع فعالیت را انتخاب کنید تا ماژول‌های متناسب به‌صورت پیش‌فرض فعال شوند. این مرحله هیچ حساب شخصی یا رمز عبوری ایجاد نمی‌کند.</p></section>
   <form className="business-form" onSubmit={submit}>
    <label>نام کسب‌وکار</label><input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="مثلاً: صنایع دنا"/>
-   <label>نوع کسب‌وکار</label><select value={industryType} onChange={e=>setIndustryType(e.target.value as IndustryType)}>{industryOptions.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select>
+   <label>نوع کسب‌وکار</label><select value={industryType} onChange={e=>setIndustryType(e.target.value as IndustryType)}>{industryOptions.map(x=><option key={x.id} value={x.id} disabled={x.id==="CLINIC"}>{x.id==="CLINIC"?x.title+" — فعلاً غیرفعال":x.title}</option>)}</select>
    <div className="admin-note"><b>ماژول‌های پیش‌فرض:</b><p>{selected.modules.map(id=>({CONTENT:"محتوا",CATALOG:"کاتالوگ",PRODUCTS:"محصولات",ORDERS:"سفارش‌ها",BOOKINGS:"رزرو و نوبت‌دهی",INQUIRIES:"درخواست و استعلام",CRM:"مدیریت مشتریان",INVENTORY:"انبار",QUOTATIONS:"پیش‌فاکتور",COURSES:"دوره‌ها",PROPERTY_LISTINGS:"فایل املاک",REPAIR_JOBS:"پرونده تعمیرات"}[id])).join("، ")}</p></div>
    <p className="module-roadmap-note">CRM پیشرفته و برخی ماژول‌های تخصصی هنوز در حال توسعه‌اند و ممکن است همه امکانات آن‌ها فعال نباشد.</p>
    <label>قالب اولیه وب‌سایت</label><select value={templateId} onChange={e=>setTemplateId(e.target.value)}><option value="corporate">شرکتی و خدماتی</option><option value="store">فروشگاهی</option><option value="industrial">صنعتی و تولیدی</option></select>
