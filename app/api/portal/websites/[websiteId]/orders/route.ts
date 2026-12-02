@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/lib/request-body";
 import { OrderStatus } from "@prisma/client";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
@@ -45,7 +46,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
     const result = await access(websiteId);
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
 
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 8 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const id = String(body.id || "");
     const requestedStatus = String(body.status || "");
     const allowedStatuses = ["CONFIRMED", "PREPARING", "DELIVERED", "CANCELLED"];
