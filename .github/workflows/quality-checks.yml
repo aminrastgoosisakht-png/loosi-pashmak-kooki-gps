@@ -49,6 +49,8 @@ jobs:
         run: npx prisma validate
       - name: بررسی اتصال و ساخت جداول PostgreSQL
         run: npx prisma db push --skip-generate
+      - name: آزمون یکپارچگی کلید جلوگیری از سفارش تکراری
+        run: npm run test:db
       - name: بررسی TypeScript
         run: npx tsc --noEmit
       - name: ساخت نسخه Next.js
