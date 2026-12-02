@@ -7,6 +7,7 @@ export default function PublicRequestForm({ slug, hasInquiry, hasBooking }: { sl
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,12 +23,13 @@ export default function PublicRequestForm({ slug, hasInquiry, hasBooking }: { sl
       const response = await fetch("/api/public/" + encodeURIComponent(slug) + "/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, customerName: form.customerName, customerPhone: form.customerPhone, customerEmail: form.customerEmail, subject: form.subject, message: form.message, requestedAt, website: form.website })
+        body: JSON.stringify({ type, customerName: form.customerName, customerPhone: form.customerPhone, customerEmail: form.customerEmail, subject: form.subject, message: form.message, requestedAt, website: form.website, privacyAccepted })
       });
       const data = await response.json();
       if (!response.ok) { setError(data.error || "ارسال درخواست انجام نشد."); return; }
       setSuccess(data.message || "درخواست شما ثبت شد.");
       setForm({ customerName: "", customerPhone: "", customerEmail: "", subject: "", message: "", date: "", time: "", website: "" });
+      setPrivacyAccepted(false);
     } catch { setError("ارتباط با وب‌سایت برقرار نشد؛ دوباره تلاش کنید."); }
     finally { setBusy(false); }
   }
@@ -43,8 +45,9 @@ export default function PublicRequestForm({ slug, hasInquiry, hasBooking }: { sl
       {type === "INQUIRY" && <><label>موضوع درخواست</label><input maxLength={120} value={form.subject} onChange={e=>setForm(f=>({...f,subject:e.target.value}))}/><label>متن درخواست</label><textarea required minLength={5} maxLength={2000} rows={4} value={form.message} onChange={e=>setForm(f=>({...f,message:e.target.value}))}/></>}
       {type === "BOOKING" && <><label>توضیحات تکمیلی (اختیاری)</label><textarea maxLength={2000} rows={3} value={form.message} onChange={e=>setForm(f=>({...f,message:e.target.value}))}/></>}
       <div className="request-honeypot" aria-hidden="true"><label>وب‌سایت</label><input tabIndex={-1} autoComplete="off" value={form.website} onChange={e=>setForm(f=>({...f,website:e.target.value}))}/></div>
+      <div className="privacy-notice"><p>اطلاعاتی که وارد می‌کنید (نام، تلفن، ایمیل و متن درخواست) برای پیگیری به کسب‌وکار ارسال و در حساب همان کسب‌وکار ذخیره می‌شود. از ارسال اطلاعات پزشکی، مالی یا هویتی غیرضروری خودداری کنید. <a href="/privacy" target="_blank" rel="noreferrer">اطلاعیه حریم خصوصی</a></p><label><input type="checkbox" required checked={privacyAccepted} onChange={e=>setPrivacyAccepted(e.target.checked)}/> اطلاعیه را خواندم و با ارسال اطلاعات برای پیگیری این درخواست موافقم.</label></div>
       {error && <div className="form-error">{error}</div>}{success && <div className="success-message">{success}</div>}
-      <button disabled={busy}>{busy ? "در حال ارسال..." : type === "BOOKING" ? "ارسال درخواست رزرو" : "ارسال درخواست"}</button>
+      <button disabled={busy || !privacyAccepted}>{busy ? "در حال ارسال..." : type === "BOOKING" ? "ارسال درخواست رزرو" : "ارسال درخواست"}</button>
       {type === "BOOKING" && <small>این فرم درخواست رزرو ثبت می‌کند؛ نوبت پس از تماس و تأیید مجموعه قطعی می‌شود.</small>}
     </form>
   </section>;
