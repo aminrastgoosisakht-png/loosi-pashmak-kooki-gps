@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       }});
       return {businessId:business.id,websiteId:website.id,industryType,enabledModules:website.enabledModules};
     });
-    const inviteUrl=new URL("/invite",request.url).toString()+"#"+invitationToken;
+    const inviteUrl="/invite#"+invitationToken;
     return NextResponse.json({
       ok:true,...created,inviteUrl,expiresAt,
       message:"کسب‌وکار ساخته شد. پیوند یک‌بارمصرف را مستقیماً و امن به مالک کسب‌وکار بدهید. مالک خودش نام، ایمیل و رمز عبورش را ثبت می‌کند؛ این اطلاعات به پنل مدیریت مرکزی نمایش داده نمی‌شوند."
