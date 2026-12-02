@@ -48,12 +48,15 @@ export async function GET(_request: Request, context: { params: Promise<{ websit
     const where: any = { businessId: result.businessId };
     if (search) where.OR = [{ name: { contains: search, mode: "insensitive" } }, { barcode: { contains: search } }];
     if (category) where.category = category;
-    if (stockFilter === "low") where.stock = { lte: 5 };
     if (stockFilter === "out") where.stock = 0;
-    const products = await prisma.product.findMany({ where, orderBy: { updatedAt: "desc" }, take: 500 });
+    const allMatching = await prisma.product.findMany({ where, orderBy: { updatedAt: "desc" }, take: 1000 });
+    const lowStockProducts = allMatching.filter(product => product.stock <= product.lowStockThreshold);
+    const products = stockFilter === "low" ? lowStockProducts.slice(0, 500) : allMatching.slice(0, 500);
     const stats = await prisma.product.aggregate({ where: { businessId: result.businessId }, _count: { _all: true }, _sum: { stock: true } });
-    const lowStockCount = await prisma.product.count({ where: { businessId: result.businessId, stock: { lte: 5 } } });
-    return NextResponse.json({ products, stats: { total: stats._count._all, units: stats._sum.stock || 0, lowStock: lowStockCount } });
+    const lowStockCount = await prisma.product.count({ where: { businessId: result.businessId, stock: { lte: 0 } } });
+    const allStock = await prisma.product.findMany({ where: { businessId: result.businessId }, select: { stock: true, lowStockThreshold: true }, take: 10000 });
+    const actualLowStockCount = allStock.filter(product => product.stock <= product.lowStockThreshold).length;
+    return NextResponse.json({ products, stats: { total: stats._count._all, units: stats._sum.stock || 0, lowStock: actualLowStockCount } });
   } catch { return NextResponse.json({ error: "دریافت محصولات انجام نشد." }, { status: 500 }); }
 }
 
