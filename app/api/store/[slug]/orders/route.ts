@@ -54,11 +54,17 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
         if (!changed.count) throw new Error("INSUFFICIENT_STOCK:" + line.product.name);
       }
       const orderNumber = "DN" + randomBytes(8).toString("hex").toUpperCase();
-      return tx.storeOrder.create({ data: {
+      const createdOrder = await tx.storeOrder.create({ data: {
         businessId: website.businessId, websiteId: website.id, orderNumber, idempotencyKey, customerName, customerPhone, deliveryAddress, note: note || null,
         subtotal, total: subtotal,
         items: { create: lines.map(line => ({ productId: line.product.id, productName: line.product.name, quantity: line.quantity, unitPrice: line.unitPrice, lineTotal: line.lineTotal })) }
       }, include: { items: true } });
+      await tx.inventoryMovement.createMany({ data: lines.map(line => ({
+        businessId: website.businessId, productId: line.product.id, productName: line.product.name,
+        type: "SALE", quantity: line.quantity, balanceAfter: line.product.stock - line.quantity,
+        referenceId: createdOrder.id, note: "کسر موجودی بابت سفارش " + orderNumber
+      })) });
+      return createdOrder;
     });
     return NextResponse.json({ ok: true, order: { orderNumber: order.orderNumber, total: order.total } }, { status: 201 });
   } catch (error) {
