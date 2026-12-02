@@ -1,7 +1,7 @@
 export type IndustryType =
   | "GENERAL" | "RETAIL" | "SERVICES" | "RESTAURANT" | "CLINIC"
   | "HOSPITALITY" | "INDUSTRIAL" | "CONTRACTING" | "REAL_ESTATE"
-  | "EDUCATION" | "REPAIR";
+  | "EDUCATION" | "REPAIR" | "BEAUTY_ACADEMY";
 
 export type SiteModule =
   | "CONTENT" | "CATALOG" | "PRODUCTS" | "ORDERS" | "BOOKINGS"
@@ -24,6 +24,7 @@ export const industryOptions: IndustryOption[] = [
   { id: "CONTRACTING", title: "پیمانکاری و پروژه", modules: ["CONTENT", "INQUIRIES", "QUOTATIONS"], templateId: "contractor", setupLabel: "پروژه‌ها و درخواست همکاری" },
   { id: "REAL_ESTATE", title: "املاک", modules: ["CONTENT", "INQUIRIES", "PROPERTY_LISTINGS"], templateId: "real-estate", setupLabel: "معرفی فایل‌ها و درخواست بازدید" },
   { id: "EDUCATION", title: "آموزشگاه", modules: ["CONTENT", "INQUIRIES", "COURSES"], templateId: "academy", setupLabel: "دوره‌ها و ثبت‌نام هنرجو" },
+  { id: "BEAUTY_ACADEMY", title: "سالن زیبایی و آکادمی", modules: ["CONTENT", "CATALOG", "INQUIRIES", "BOOKINGS", "COURSES"], templateId: "beauty-academy", setupLabel: "خدمات سالن، رزرو و دوره‌های آموزشی" },
   { id: "REPAIR", title: "تعمیرگاه و خدمات فنی", modules: ["CONTENT", "INQUIRIES", "REPAIR_JOBS"], templateId: "repair", setupLabel: "خدمات فنی و ثبت درخواست تعمیر" },
 ];
 
