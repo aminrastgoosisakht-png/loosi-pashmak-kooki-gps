@@ -6,13 +6,13 @@ type Booking={id:number,name:string,phone:string,service:string,date:string,time
 type Student={id:number,name:string,phone:string,course:string,mode:string,status:string};
 type Course={id:number,name:string,mode:string,capacity:number,registered:number,price:string};
 const seedBookings:Booking[]=[
-{id:101,name:"نگار محمدی",phone:"09120000001",service:"ترمیم کاشت",date:"2026-12-05",time:"11:00",status:"در انتظار تأیید"},
-{id:102,name:"سارا احمدی",phone:"09120000002",service:"ژلیش طبیعی",date:"2026-12-05",time:"14:30",status:"تأیید شده"},
-{id:103,name:"مریم رضایی",phone:"09120000003",service:"طراحی ویژه",date:"2026-12-06",time:"16:00",status:"در انتظار تأیید"}];
+{id:101,name:"مشتری نمونه ۱",phone:"شماره نمایشی",service:"ترمیم کاشت",date:"2026-12-05",time:"11:00",status:"در انتظار تأیید"},
+{id:102,name:"مشتری نمونه ۲",phone:"شماره نمایشی",service:"ژلیش طبیعی",date:"2026-12-05",time:"14:30",status:"تأیید شده"},
+{id:103,name:"مشتری نمونه ۳",phone:"شماره نمایشی",service:"طراحی ویژه",date:"2026-12-06",time:"16:00",status:"در انتظار تأیید"}];
 const seedStudents:Student[]=[
-{id:201,name:"الهام کریمی",phone:"09121111111",course:"دوره جامع مقدماتی کاشت ناخن",mode:"حضوری",status:"در حال بررسی"},
-{id:202,name:"آرزو حسینی",phone:"09122222222",course:"تکنیک‌های پیشرفته و ترمیم",mode:"آنلاین",status:"ثبت‌نام تأیید شد"},
-{id:203,name:"ترانه موسوی",phone:"09123333333",course:"طراحی و دیزاین حرفه‌ای",mode:"ویدئویی",status:"در انتظار تماس"}];
+{id:201,name:"هنرجوی نمونه ۱",phone:"شماره نمایشی",course:"دوره جامع مقدماتی کاشت ناخن",mode:"حضوری",status:"در حال بررسی"},
+{id:202,name:"هنرجوی نمونه ۲",phone:"شماره نمایشی",course:"تکنیک‌های پیشرفته و ترمیم",mode:"آنلاین",status:"ثبت‌نام تأیید شد"},
+{id:203,name:"هنرجوی نمونه ۳",phone:"شماره نمایشی",course:"طراحی و دیزاین حرفه‌ای",mode:"ویدئویی",status:"در انتظار تماس"}];
 const seedCourses:Course[]=[
 {id:1,name:"دوره جامع مقدماتی کاشت ناخن",mode:"حضوری",capacity:8,registered:5,price:"با مشاوره"},
 {id:2,name:"تکنیک‌های پیشرفته و ترمیم",mode:"حضوری و آنلاین",capacity:10,registered:7,price:"با مشاوره"},
