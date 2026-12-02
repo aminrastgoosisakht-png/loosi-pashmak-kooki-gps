@@ -47,6 +47,7 @@ enum IndustryType {
   REAL_ESTATE
   EDUCATION
   REPAIR
+  BEAUTY_ACADEMY
 }
 
 enum CustomerRequestType {
