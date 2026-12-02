@@ -1,6 +1,7 @@
 "use client";
 import {FormEvent,useEffect,useState} from "react";
 import {industryOptions,type IndustryType} from "@/lib/industry-config";
+import {siteTemplates,getRecommendedTemplate} from "@/lib/site-templates";
 
 type Created={businessId:string;inviteUrl:string;expiresAt:string;message:string};
 type BusinessRow={
@@ -10,7 +11,7 @@ type BusinessRow={
 };
 const statusTitle:Record<string,string>={DRAFT:"پیش‌نویس",PREVIEW:"پیش‌نمایش",PUBLISHED:"منتشرشده",SUSPENDED:"تعلیق‌شده"};
 export default function BusinessesPage(){
- const [name,setName]=useState("");const [industryType,setIndustryType]=useState<IndustryType>("SERVICES");const [templateId,setTemplateId]=useState("corporate");
+ const [name,setName]=useState("");const [industryType,setIndustryType]=useState<IndustryType>("SERVICES");const [templateId,setTemplateId]=useState("services");
  const [error,setError]=useState("");const [created,setCreated]=useState<Created|null>(null);const [busy,setBusy]=useState(false);
  const [businesses,setBusinesses]=useState<BusinessRow[]>([]);const [loading,setLoading]=useState(true);const [listError,setListError]=useState("");const [copied,setCopied]=useState(false);
  async function loadBusinesses(){
@@ -35,10 +36,10 @@ export default function BusinessesPage(){
   <section className="admin-note"><h2>ایجاد فضای کسب‌وکار</h2><p>نوع فعالیت را انتخاب کنید تا ماژول‌های متناسب به‌صورت پیش‌فرض فعال شوند. این مرحله هیچ حساب شخصی یا رمز عبوری ایجاد نمی‌کند.</p></section>
   <form className="business-form" onSubmit={submit}>
    <label>نام کسب‌وکار</label><input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)} placeholder="مثلاً: صنایع دنا"/>
-   <label>نوع کسب‌وکار</label><select value={industryType} onChange={e=>setIndustryType(e.target.value as IndustryType)}>{industryOptions.map(x=><option key={x.id} value={x.id} disabled={x.id==="CLINIC"}>{x.id==="CLINIC"?x.title+" — فعلاً غیرفعال":x.title}</option>)}</select>
+   <label>نوع کسب‌وکار</label><select value={industryType} onChange={e=>{const next=e.target.value as IndustryType;setIndustryType(next);setTemplateId(getRecommendedTemplate(next));}}>{industryOptions.map(x=><option key={x.id} value={x.id} disabled={x.id==="CLINIC"}>{x.id==="CLINIC"?x.title+" — فعلاً غیرفعال":x.title}</option>)}</select>
    <div className="admin-note"><b>ماژول‌های پیش‌فرض:</b><p>{selected.modules.map(id=>({CONTENT:"محتوا",CATALOG:"کاتالوگ",PRODUCTS:"محصولات",ORDERS:"سفارش‌ها",BOOKINGS:"رزرو و نوبت‌دهی",INQUIRIES:"درخواست و استعلام",CRM:"مدیریت مشتریان",INVENTORY:"انبار",QUOTATIONS:"پیش‌فاکتور",COURSES:"دوره‌ها",PROPERTY_LISTINGS:"فایل املاک",REPAIR_JOBS:"پرونده تعمیرات"}[id])).join("، ")}</p></div>
    <p className="module-roadmap-note">CRM پیشرفته و برخی ماژول‌های تخصصی هنوز در حال توسعه‌اند و ممکن است همه امکانات آن‌ها فعال نباشد.</p>
-   <label>قالب اولیه وب‌سایت</label><select value={templateId} onChange={e=>setTemplateId(e.target.value)}><option value="corporate">شرکتی و خدماتی</option><option value="store">فروشگاهی</option><option value="industrial">صنعتی و تولیدی</option></select>
+   <label>قالب اولیه وب‌سایت</label><select value={templateId} onChange={e=>setTemplateId(e.target.value)}>{siteTemplates.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select><p className="module-roadmap-note">قالب پیشنهادی بر اساس صنف به‌صورت خودکار انتخاب می‌شود؛ در صورت نیاز می‌توانید آن را تغییر دهید. محتوای واقعی، عکس‌ها و قیمت‌ها باید از مالک دریافت شوند.</p>
    <button disabled={busy}>{busy?"در حال ایجاد...":"ایجاد فضای کسب‌وکار و پیوند دعوت مالک"}</button>{error&&<div className="form-error">{error}</div>}
   </form>
   {created&&<section className="credential-box"><h2>فضای کسب‌وکار ایجاد شد</h2><p>{created.message}</p><div><span>شناسه داخلی کسب‌وکار</span><b dir="ltr">{created.businessId}</b></div><div><span>اعتبار پیوند دعوت تا</span><b>{new Date(created.expiresAt).toLocaleString("fa-IR")}</b></div><label>پیوند یک‌بارمصرف برای مالک کسب‌وکار</label><input dir="ltr" readOnly value={created.inviteUrl}/><button type="button" onClick={copyInvite}>{copied?"پیوند کپی شد":"کپی پیوند دعوت"}</button><p className="warning-text">این پیوند را از مسیر امن مستقیماً به مالک بدهید؛ آن را باز نکنید، در پیام عمومی نفرستید و پس از تحویل نگه ندارید. مالک با این پیوند ایمیل و رمز شخصی خودش را ثبت می‌کند. پیوند پس از یک‌بار استفاده یا ۷۲ ساعت منقضی می‌شود.</p><a href="/portal/login">صفحه ورود مالک کسب‌وکار ←</a></section>}
