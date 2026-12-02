@@ -17,9 +17,12 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     const { slug } = await context.params;
     const website = await prisma.website.findFirst({
       where: { slug, status: "PUBLISHED" },
-      select: { id: true, businessId: true, enabledModules: true }
+      select: { id: true, businessId: true, enabledModules: true, privacyPolicyUrl: true }
     });
     if (!website) return NextResponse.json({ error: "وب‌سایت پیدا نشد یا منتشر نشده است." }, { status: 404 });
+    if (!website.privacyPolicyUrl) return NextResponse.json({ error: "ثبت اطلاعات تا زمان انتشار سیاست حریم خصوصی این کسب‌وکار غیرفعال است." }, { status: 403 });
+    try { const policy = new URL(website.privacyPolicyUrl); if (policy.protocol !== "https:" || !policy.hostname) throw new Error("INVALID_POLICY_URL"); }
+    catch { return NextResponse.json({ error: "پیوند سیاست حریم خصوصی این کسب‌وکار معتبر نیست." }, { status: 403 }); }
 
     const modules = website.enabledModules as SiteModule[];
     const type = String(body.type || "INQUIRY");
