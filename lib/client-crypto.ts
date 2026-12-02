@@ -13,6 +13,11 @@ const PBKDF2_ITERATIONS = 600_000;
 const AES_LENGTH = 256;
 const RSA_MODULUS_LENGTH = 3072;
 
+// Normalize typed-array views to an ArrayBuffer for WebCrypto BufferSource APIs.
+function asBufferSource(bytes: Uint8Array): ArrayBuffer {
+  return new Uint8Array(bytes).buffer as ArrayBuffer;
+}
+
 export type CipherEnvelope = {
   v: 1;
   alg: "AES-256-GCM";
