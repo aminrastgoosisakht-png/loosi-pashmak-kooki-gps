@@ -15,11 +15,12 @@ on:
       - "lib/**"
       - "prisma/**"
       - "package.json"
+      - "package-lock.json"
 
 jobs:
-  cloudflare-build:
+  cloudflare-build-and-smoke-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/denasil?schema=public
       SESSION_SECRET: ci-only-secret-value-that-is-not-used-in-production-123456
@@ -31,12 +32,37 @@ jobs:
       - name: نصب Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: نصب وابستگی‌های پروژه
         run: npm install
-      - name: نصب موقت ابزار Cloudflare
-        run: npm install --no-save @opennextjs/cloudflare@latest wrangler@latest
+      - name: نصب Wrangler محلی
+        run: npm install --no-save wrangler@4
       - name: ساخت نسخه Cloudflare با OpenNext
         run: npx opennextjs-cloudflare build
       - name: بررسی خروجی Worker
         run: test -s .open-next/worker.js && test -d .open-next/assets
+      - name: اجرای محلی Worker
+        shell: bash
+        run: |
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 --log-level error > /tmp/denasil-wrangler.log 2>&1 &
+          echo $! > /tmp/denasil-wrangler.pid
+      - name: آزمون پاسخ صفحات عمومی
+        shell: bash
+        run: |
+          ready=0
+          for attempt in {1..30}; do
+            if curl --silent --show-error --fail http://127.0.0.1:8787/ -o /tmp/denasil-home.html; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/denasil-wrangler.log
+            exit 1
+          fi
+          grep -qi "DENASIL" /tmp/denasil-home.html
+          curl --silent --show-error --fail http://127.0.0.1:8787/login -o /tmp/denasil-login.html
+      - name: بستن Worker محلی
+        if: always()
+        run: if [ -f /tmp/denasil-wrangler.pid ]; then kill "$(cat /tmp/denasil-wrangler.pid)" 2>/dev/null || true; fi
