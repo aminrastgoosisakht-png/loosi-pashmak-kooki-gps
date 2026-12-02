@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       return NextResponse.json({error:"نام کسب‌وکار، نوع فعالیت یا قالب معتبر نیست."},{status:400});
 
     const category=industryOptions.find(item=>item.id===industryType)?.title??"عمومی";
-    const base=name.toLowerCase().replace(/[^a-z0-9\\u0600-\\u06FF]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"business";
+    const base=name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"business";
     const slug=base+"-"+randomBytes(3).toString("hex");
     const websiteSlug="site-"+slug+"-"+randomBytes(3).toString("hex");
     const invitationToken=randomBytes(32).toString("base64url");
