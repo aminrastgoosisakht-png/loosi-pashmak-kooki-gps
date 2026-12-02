@@ -248,3 +248,28 @@ model InventoryMovement {
   @@index([productId, createdAt])
   @@index([businessId, type, createdAt])
 }
+
+
+enum SignupRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model BusinessSignupRequest {
+  id                    String              @id @default(cuid())
+  businessName          String
+  ownerName             String
+  email                 String              @unique
+  passwordHash          String
+  industryType          IndustryType
+  templateId            String              @default("corporate")
+  status                SignupRequestStatus @default(PENDING)
+  privacyNoticeVersion  String
+  privacyNoticeAcceptedAt DateTime
+  approvedBusinessId    String?
+  createdAt             DateTime            @default(now())
+  processedAt           DateTime?
+
+  @@index([status, createdAt])
+}
