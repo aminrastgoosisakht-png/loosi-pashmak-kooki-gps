@@ -84,7 +84,14 @@ export async function POST(request: Request, context: { params: Promise<{ websit
     }
     const productData = validateProduct(body);
     if (!productData) return NextResponse.json({ error: "اطلاعات محصول نامعتبر است؛ تصویر باید نشانی HTTPS داشته باشد." }, { status: 400 });
-    const product = await prisma.product.create({ data: { ...productData, businessId: result.businessId } });
+    const product = await prisma.$transaction(async tx => {
+      const created = await tx.product.create({ data: { ...productData, businessId: result.businessId } });
+      if (created.stock > 0) await tx.inventoryMovement.create({ data: {
+        businessId: result.businessId, productId: created.id, productName: created.name,
+        type: "OPENING", quantity: created.stock, balanceAfter: created.stock, note: "موجودی اولیه هنگام ثبت کالا"
+      } });
+      return created;
+    });
     return NextResponse.json({ ok: true, product }, { status: 201 });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "این بارکد قبلاً برای محصول دیگری در همین کسب‌وکار ثبت شده است." }, { status: 409 });
@@ -105,9 +112,22 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
     if (!id) return NextResponse.json({ error: "شناسه محصول مشخص نیست." }, { status: 400 });
     const productData = validateProduct(body);
     if (!productData) return NextResponse.json({ error: "اطلاعات محصول نامعتبر است." }, { status: 400 });
-    const updated = await prisma.product.updateMany({ where: { id, businessId: result.businessId }, data: productData });
-    if (!updated.count) return NextResponse.json({ error: "محصول پیدا نشد." }, { status: 404 });
-    const product = await prisma.product.findFirst({ where: { id, businessId: result.businessId } });
+    const product = await prisma.$transaction(async tx => {
+      const current = await tx.product.findFirst({ where: { id, businessId: result.businessId } });
+      if (!current) throw new Error("NOT_FOUND");
+      const updated = await tx.product.updateMany({ where: { id, businessId: result.businessId }, data: productData });
+      if (updated.count !== 1) throw new Error("NOT_FOUND");
+      if (current.stock !== productData.stock) {
+        const incoming = productData.stock > current.stock;
+        await tx.inventoryMovement.create({ data: {
+          businessId: result.businessId, productId: id, productName: productData.name,
+          type: incoming ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT",
+          quantity: Math.abs(productData.stock - current.stock), balanceAfter: productData.stock,
+          note: "اصلاح موجودی از فرم ویرایش کالا"
+        } });
+      }
+      return tx.product.findFirst({ where: { id, businessId: result.businessId } });
+    });
     return NextResponse.json({ ok: true, product });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") return NextResponse.json({ error: "این بارکد برای محصول دیگری ثبت شده است." }, { status: 409 });
