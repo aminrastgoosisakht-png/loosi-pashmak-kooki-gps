@@ -101,6 +101,7 @@ model Business {
   orders      StoreOrder[]
   requests    CustomerRequest[]
   inventoryMovements InventoryMovement[]
+  invitations BusinessInvitation[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 }
@@ -250,26 +251,17 @@ model InventoryMovement {
 }
 
 
-enum SignupRequestStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
 
-model BusinessSignupRequest {
-  id                    String              @id @default(cuid())
-  businessName          String
-  ownerName             String
-  email                 String              @unique
-  passwordHash          String
-  industryType          IndustryType
-  templateId            String              @default("corporate")
-  status                SignupRequestStatus @default(PENDING)
-  privacyNoticeVersion  String
-  privacyNoticeAcceptedAt DateTime
-  approvedBusinessId    String?
-  createdAt             DateTime            @default(now())
-  processedAt           DateTime?
+model BusinessInvitation {
+  id         String   @id @default(cuid())
+  businessId String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
-  @@index([status, createdAt])
+  @@index([businessId, createdAt])
+  @@index([expiresAt, acceptedAt])
 }
