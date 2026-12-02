@@ -79,8 +79,23 @@ export async function POST(request: Request, context: { params: Promise<{ websit
         if (item.barcode && seen.has(item.barcode)) return NextResponse.json({ error: "در فایل، بارکد تکراری وجود دارد: " + item.barcode }, { status: 400 });
         if (item.barcode) seen.add(item.barcode);
       }
-      const resultCount = await prisma.product.createMany({ data: products.map((item: any) => ({ ...item, businessId: result.businessId })), skipDuplicates: true });
-      return NextResponse.json({ ok: true, created: resultCount.count, skipped: products.length - resultCount.count });
+      const resultCount = await prisma.$transaction(async tx => {
+        let created = 0;
+        for (const item of products as Array<NonNullable<typeof products[number]>>) {
+          if (item.barcode) {
+            const duplicate = await tx.product.findFirst({ where: { businessId: result.businessId, barcode: item.barcode }, select: { id: true } });
+            if (duplicate) continue;
+          }
+          const product = await tx.product.create({ data: { ...item, businessId: result.businessId } });
+          if (product.stock > 0) await tx.inventoryMovement.create({ data: {
+            businessId: result.businessId, productId: product.id, productName: product.name,
+            type: "OPENING", quantity: product.stock, balanceAfter: product.stock, note: "موجودی اولیه هنگام ورود گروهی کالا"
+          } });
+          created++;
+        }
+        return created;
+      });
+      return NextResponse.json({ ok: true, created: resultCount, skipped: products.length - resultCount });
     }
     const productData = validateProduct(body);
     if (!productData) return NextResponse.json({ error: "اطلاعات محصول نامعتبر است؛ تصویر باید نشانی HTTPS داشته باشد." }, { status: 400 });
