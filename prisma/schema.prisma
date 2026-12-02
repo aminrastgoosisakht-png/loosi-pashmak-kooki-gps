@@ -100,6 +100,7 @@ model Business {
   products    Product[]
   orders      StoreOrder[]
   requests    CustomerRequest[]
+  inventoryMovements InventoryMovement[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 }
@@ -239,6 +240,7 @@ model InventoryMovement {
   referenceId String?
   note        String?
   createdBy   String?
+  business    Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
   product     Product?              @relation(fields: [productId], references: [id], onDelete: SetNull)
   createdAt   DateTime              @default(now())
 
