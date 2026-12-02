@@ -1,0 +1,77 @@
+import { PrismaClient } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+
+const prisma = new PrismaClient();
+const suffix = randomUUID().replace(/-/g, "");
+const baseUrl = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
+let businessA;
+let businessB;
+
+async function post(slug, payload, headers = { "Content-Type": "application/json" }) {
+  return fetch(`${baseUrl}/api/public/${slug}/requests`, {
+    method: "POST",
+    headers,
+    body: typeof payload === "string" ? payload : JSON.stringify(payload)
+  });
+}
+
+async function main() {
+  try {
+    businessA = await prisma.business.create({ data: { name: "CI Public Requests A", slug: `ci-public-a-${suffix}` } });
+    businessB = await prisma.business.create({ data: { name: "CI Public Requests B", slug: `ci-public-b-${suffix}` } });
+    const [siteA, siteB] = await Promise.all([
+      prisma.website.create({ data: { businessId: businessA.id, title: "CI Public A", slug: `ci-public-site-a-${suffix}`, status: "PUBLISHED", enabledModules: ["CONTENT", "INQUIRIES", "BOOKINGS"] } }),
+      prisma.website.create({ data: { businessId: businessB.id, title: "CI Public B", slug: `ci-public-site-b-${suffix}`, status: "PUBLISHED", enabledModules: ["CONTENT"] } })
+    ]);
+
+    const inquiry = await post(siteA.slug, {
+      type: "INQUIRY", customerName: "آزمون مشتری", customerPhone: "09120000000",
+      customerEmail: "ci@example.test", subject: "آزمون", message: "درخواست آزمایشی"
+    });
+    if (inquiry.status !== 201) throw new Error(`Inquiry API expected 201, received ${inquiry.status}: ${await inquiry.text()}`);
+
+    const booking = await post(siteA.slug, {
+      type: "BOOKING", customerName: "آزمون رزرو", customerPhone: "09121111111",
+      requestedAt: new Date(Date.now() + 86400000).toISOString()
+    });
+    if (booking.status !== 201) throw new Error(`Booking API expected 201, received ${booking.status}: ${await booking.text()}`);
+
+    const disabled = await post(siteB.slug, {
+      type: "BOOKING", customerName: "آزمون", customerPhone: "09122222222",
+      requestedAt: new Date(Date.now() + 86400000).toISOString()
+    });
+    if (disabled.status !== 403) throw new Error(`Disabled booking module expected 403, received ${disabled.status}`);
+
+    const invalid = await post(siteA.slug, {
+      type: "INQUIRY", customerName: "آزمون", customerPhone: "bad",
+      message: "درخواست نامعتبر"
+    });
+    if (invalid.status !== 400) throw new Error(`Invalid phone expected 400, received ${invalid.status}`);
+
+    const wrongContentType = await post(siteA.slug, "{}", { "Content-Type": "text/plain" });
+    if (wrongContentType.status !== 415) throw new Error(`Wrong content type expected 415, received ${wrongContentType.status}`);
+
+    const spam = await post(siteA.slug, {
+      type: "INQUIRY", website: "bot-filled-this", customerName: "Bot",
+      customerPhone: "09123333333", message: "Spam payload"
+    });
+    if (spam.status !== 202) throw new Error(`Honeypot expected 202, received ${spam.status}`);
+
+    const stored = await prisma.customerRequest.findMany({ where: { websiteId: siteA.id } });
+    if (stored.length !== 2 || stored.filter(item => item.type === "BOOKING").length !== 1) {
+      throw new Error(`Expected exactly two legitimate requests, found ${stored.length}`);
+    }
+    const otherTenant = await prisma.customerRequest.count({ where: { websiteId: siteB.id } });
+    if (otherTenant !== 0) throw new Error("Request data leaked into another tenant.");
+    console.log("PASS: public inquiry/booking API, module gating, validation, content-type guard, honeypot and tenant isolation.");
+  } finally {
+    if (businessA) await prisma.business.delete({ where: { id: businessA.id } });
+    if (businessB) await prisma.business.delete({ where: { id: businessB.id } });
+    await prisma.$disconnect();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
