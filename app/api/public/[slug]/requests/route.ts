@@ -12,7 +12,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     // Honeypot field for basic automated-spam reduction. This is not a full rate limiter.
     if (String(body.website || "").trim()) return NextResponse.json({ ok: true, message: "درخواست شما دریافت شد." }, { status: 202 });
 
-    if (body.privacyAccepted !== true) return NextResponse.json({ error: "برای ارسال درخواست، اطلاعیه حریم خصوصی را مطالعه و تأیید کنید." }, { status: 400 });
+    if (body.privacyAccepted !== true) return NextResponse.json({ error: "برای ارسال درخواست، مطالعه اطلاعیه حریم خصوصی را تأیید کنید." }, { status: 400 });
 
     const { slug } = await context.params;
     const website = await prisma.website.findFirst({
