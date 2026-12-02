@@ -10,7 +10,8 @@
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",
     "test:db": "node scripts/test-store-order-idempotency.mjs",
-    "test:requests": "node scripts/test-customer-requests.mjs"
+    "test:requests": "node scripts/test-customer-requests.mjs",
+    "test:api:requests": "node scripts/test-public-requests-api.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.10.1",
