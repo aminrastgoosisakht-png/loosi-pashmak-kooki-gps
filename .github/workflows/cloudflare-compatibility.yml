@@ -72,11 +72,12 @@ jobs:
           grep -q "ورود به پنل کسب‌وکار" /tmp/denasil-portal-login.html
 
           # Protected pages must redirect unauthenticated visitors to login.
-          admin_status=$(curl --silent --output /tmp/denasil-admin.txt --write-out "%{http_code}" http://127.0.0.1:8787/admin)
+          admin_status=$(curl --silent --dump-header /tmp/denasil-admin.headers --output /tmp/denasil-admin.txt --write-out "%{http_code}" http://127.0.0.1:8787/admin)
           test "$admin_status" = "307"
-          grep -qi "/login" /tmp/denasil-admin.txt || true
-          portal_status=$(curl --silent --output /tmp/denasil-portal.txt --write-out "%{http_code}" http://127.0.0.1:8787/portal)
+          grep -qi "^location: .*login" /tmp/denasil-admin.headers
+          portal_status=$(curl --silent --dump-header /tmp/denasil-portal.headers --output /tmp/denasil-portal.txt --write-out "%{http_code}" http://127.0.0.1:8787/portal)
           test "$portal_status" = "307"
+          grep -qi "^location: .*portal/login" /tmp/denasil-portal.headers
 
           # GET is intentionally unsupported by login API routes (405),
           # but must pass middleware; 401 would mean middleware blocks login.
