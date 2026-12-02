@@ -7,12 +7,13 @@ export default function Storefront({ slug, products }: { slug:string; products:S
   const [checkout,setCheckout]=useState(false);
   const [form,setForm]=useState({customerName:"",customerPhone:"",deliveryAddress:"",note:""});
   const [busy,setBusy]=useState(false);
+  const [idempotencyKey,setIdempotencyKey]=useState("");
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
   const lines=useMemo(()=>products.filter(p=>(cart[p.id]||0)>0).map(p=>({...p,quantity:cart[p.id],unitPrice:p.salePrice??p.price,lineTotal:(p.salePrice??p.price)*cart[p.id]})),[products,cart]);
   const total=lines.reduce((sum,p)=>sum+p.lineTotal,0);
   function change(id:string,delta:number,max:number){setCart(old=>{const next={...old};const qty=Math.min(max,Math.max(0,(next[id]||0)+delta));if(qty)next[id]=qty;else delete next[id];return next;});}
-  async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setMessage("");try{const response=await fetch("/api/store/"+encodeURIComponent(slug)+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,items:lines.map(p=>({productId:p.id,quantity:p.quantity}))})});const data=await response.json();if(!response.ok){setError(data.error||"ثبت سفارش انجام نشد.");return;}setMessage("سفارش شما با شماره "+data.order.orderNumber+" ثبت شد. مبلغ: "+Number(data.order.total).toLocaleString("fa-IR")+" تومان");setCart({});setCheckout(false);setForm({customerName:"",customerPhone:"",deliveryAddress:"",note:""});}catch{setError("ارتباط با فروشگاه برقرار نشد.");}finally{setBusy(false);}}
+  async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError("");setMessage("");try{const requestKey=idempotencyKey||(typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID().replace(/-/g,""):Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));setIdempotencyKey(requestKey);const response=await fetch("/api/store/"+encodeURIComponent(slug)+"/orders",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,idempotencyKey:requestKey,items:lines.map(p=>({productId:p.id,quantity:p.quantity}))})});const data=await response.json();if(!response.ok){setError(data.error||"ثبت سفارش انجام نشد.");return;}setMessage("سفارش شما با شماره "+data.order.orderNumber+" ثبت شد. مبلغ: "+Number(data.order.total).toLocaleString("fa-IR")+" تومان");setCart({});setCheckout(false);setForm({customerName:"",customerPhone:"",deliveryAddress:"",note:""});setIdempotencyKey("");}catch{setError("ارتباط با فروشگاه برقرار نشد.");}finally{setBusy(false);}}
   return <section className="store-shopping" aria-label="خرید آنلاین">
     {message&&<div className="success-message">{message}</div>}
     {error&&<div className="form-error">{error}</div>}
