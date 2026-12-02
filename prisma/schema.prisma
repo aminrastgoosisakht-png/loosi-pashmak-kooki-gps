@@ -148,7 +148,7 @@ model StoreOrder {
   businessId      String
   websiteId       String
   orderNumber     String        @unique
-  idempotencyKey  String?       @unique
+  idempotencyKey  String?
   customerName    String
   customerPhone   String
   deliveryAddress String
@@ -163,6 +163,7 @@ model StoreOrder {
 
   @@index([businessId, status, createdAt])
   @@index([websiteId, createdAt])
+  @@unique([websiteId, idempotencyKey])
 }
 
 model StoreOrderItem {
