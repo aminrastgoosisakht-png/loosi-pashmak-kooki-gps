@@ -6,6 +6,12 @@ export async function middleware(request: NextRequest) {
   const isPortal = pathname.startsWith("/portal") || pathname.startsWith("/api/portal");
   const isPortalApi = pathname.startsWith("/api/portal");
   const isPortalLogin = pathname === "/portal/login";
+  const isPortalLoginApi = pathname === "/api/portal/login";
+
+  // The customer login endpoint must be reachable without an existing session.
+  // Authentication is performed by the route itself after validating credentials.
+  if (isPortalLoginApi) return NextResponse.next();
+
   const token = request.cookies.get("denasil_session")?.value;
 
   // Login page must remain reachable without a session.
