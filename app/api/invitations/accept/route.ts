@@ -13,7 +13,8 @@ export async function POST(request:Request) {
   const token=String(body.token||"");
   const name=String(body.name||"").trim();
   const email=String(body.email||"").trim().toLowerCase();
-  const password=String(body.password||"");\n  const policyAccepted=body.policyAccepted===true;
+  const password=String(body.password||"");
+  const policyAccepted=body.policyAccepted===true;
   if(!/^[A-Za-z0-9_-]{40,50}$/.test(token)||name.length<2||name.length>80||
      email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||
      password.length<12||password.length>200||!policyAccepted) {
@@ -30,7 +31,8 @@ export async function POST(request:Request) {
       data:{acceptedAt:new Date()}
     });
     if(claimed.count!==1)throw new Error("INVITATION_INVALID");
-    const acceptedAt=new Date();\n    const created=await tx.user.create({data:{email,name,passwordHash,platformRole:"CUSTOMER",privacyNoticeVersion:"2026-12-02-v1",privacyNoticeAcceptedAt:acceptedAt,termsVersion:"2026-12-02-v1",termsAcceptedAt:acceptedAt}});
+    const acceptedAt=new Date();
+    const created=await tx.user.create({data:{email,name,passwordHash,platformRole:"CUSTOMER",privacyNoticeVersion:"2026-12-02-v1",privacyNoticeAcceptedAt:acceptedAt,termsVersion:"2026-12-02-v1",termsAcceptedAt:acceptedAt}});
     await tx.businessUser.create({data:{userId:created.id,businessId:invitation.businessId,role:"OWNER"}});
     return created;
   });
