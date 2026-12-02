@@ -35,7 +35,7 @@ export default async function BusinessPreviewPage({
 
   const template = getSiteTemplate(website.templateId);
   const content = website.content && typeof website.content === "object"
-    ? website.content as { heroTitle?: string; description?: string }
+    ? website.content as { heroTitle?: string; description?: string; phone?: string; address?: string; services?: {title:string}[] }
     : {};
   const sections = template?.sections ?? ["صفحه اصلی", "درباره ما", "خدمات", "تماس با ما"];
 
@@ -49,9 +49,10 @@ export default async function BusinessPreviewPage({
       <section className={"public-hero " + website.templateId}>
         <span>پیش‌نمایش وب‌سایت {website.business.name}</span>
         <h1>{content.heroTitle || website.title}</h1>
-        <p>{content.description || "متن معرفی، تصاویر، خدمات، تعرفه‌ها و اطلاعات تماس پس از دریافت و تأیید مالک مجموعه در این بخش قرار می‌گیرند."}</p>
+        <p>{content.description || "متن معرفی مجموعه پس از دریافت و تأیید مالک تکمیل می‌شود."}</p>{content.phone && <p>تلفن عمومی: {content.phone}</p>}{content.address && <p>نشانی: {content.address}</p>}
         <span className="eyebrow">نسخه نمایشی — منتشرنشده</span>
       </section>
+      {content.services?.length ? <section className="public-sections"><h2>موارد معرفی‌شده</h2><div>{content.services.map((item,index)=><article key={index}><h3>{item.title}</h3></article>)}</div></section> : null}
       <section className="public-sections">
         <h2>ساختار پیشنهادی وب‌سایت</h2>
         <div>{sections.map((section) => <article key={section}><h3>{section}</h3><p>محتوای اختصاصی این بخش پس از تأیید کسب‌وکار تکمیل می‌شود.</p></article>)}</div>
