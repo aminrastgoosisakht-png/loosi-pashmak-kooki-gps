@@ -49,6 +49,19 @@ enum IndustryType {
   REPAIR
 }
 
+enum CustomerRequestType {
+  INQUIRY
+  BOOKING
+}
+
+enum CustomerRequestStatus {
+  NEW
+  CONTACTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
 enum SiteModule {
   CONTENT
   CATALOG
@@ -86,6 +99,7 @@ model Business {
   websites    Website[]
   products    Product[]
   orders      StoreOrder[]
+  requests    CustomerRequest[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 }
@@ -115,6 +129,7 @@ model Website {
   status     WebsiteStatus @default(DRAFT)
   publishedAt DateTime?
   business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  requests   CustomerRequest[]
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
@@ -178,4 +193,26 @@ model StoreOrderItem {
   product     Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([orderId])
+}
+
+ 
+model CustomerRequest {
+  id          String               @id @default(cuid())
+  businessId  String
+  websiteId   String
+  type        CustomerRequestType
+  status      CustomerRequestStatus @default(NEW)
+  customerName String
+  customerPhone String
+  customerEmail String?
+  subject     String?
+  message     String?
+  requestedAt DateTime?
+  business    Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  website     Website              @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([businessId, status, createdAt])
+  @@index([websiteId, type, createdAt])
 }
