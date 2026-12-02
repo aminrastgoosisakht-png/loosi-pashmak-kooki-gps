@@ -68,7 +68,7 @@ export async function GET() {
       select:{
         id:true,name:true,slug:true,category:true,createdAt:true,
         websites:{select:{id:true,title:true,slug:true,status:true,templateId:true,enabledModules:true}},
-        _count:{select:{products:true,orders:true,requests:true,users:true}}
+        _count:{select:{products:true,orders:true,requests:true}}
       }
     });
     return NextResponse.json({businesses},{headers:{"Cache-Control":"no-store"}});
