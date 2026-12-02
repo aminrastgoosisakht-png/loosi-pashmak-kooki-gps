@@ -19,10 +19,17 @@ async function main() {
   try {
     businessA = await prisma.business.create({ data: { name: "CI Public Requests A", slug: `ci-public-a-${suffix}` } });
     businessB = await prisma.business.create({ data: { name: "CI Public Requests B", slug: `ci-public-b-${suffix}` } });
-    const [siteA, siteB] = await Promise.all([
+    const [siteA, siteB, siteNoPolicy, siteClinic] = await Promise.all([
       prisma.website.create({ data: { businessId: businessA.id, title: "CI Public A", slug: `ci-public-site-a-${suffix}`, status: "PUBLISHED", privacyPolicyUrl: "https://example.test/privacy", enabledModules: ["CONTENT", "INQUIRIES", "BOOKINGS"] } }),
-      prisma.website.create({ data: { businessId: businessB.id, title: "CI Public B", slug: `ci-public-site-b-${suffix}`, status: "PUBLISHED", privacyPolicyUrl: "https://example.test/privacy", enabledModules: ["CONTENT"] } })
+      prisma.website.create({ data: { businessId: businessB.id, title: "CI Public B", slug: `ci-public-site-b-${suffix}`, status: "PUBLISHED", privacyPolicyUrl: "https://example.test/privacy", enabledModules: ["CONTENT"] } }),
+      prisma.website.create({ data: { businessId: businessA.id, title: "CI Public No Policy", slug: `ci-public-site-no-policy-${suffix}`, status: "PUBLISHED", enabledModules: ["CONTENT", "INQUIRIES"] } }),
+      prisma.website.create({ data: { businessId: businessA.id, title: "CI Public Clinic", slug: `ci-public-site-clinic-${suffix}`, status: "PUBLISHED", industryType: "CLINIC", privacyPolicyUrl: "https://example.test/privacy", enabledModules: ["CONTENT", "INQUIRIES", "BOOKINGS"] } })
     ]);
+
+    const noPolicy = await post(siteNoPolicy.slug, { type: "INQUIRY", privacyAccepted: true, customerName: "No Policy", customerPhone: "09120000000", message: "No policy request" });
+    if (noPolicy.status !== 403) throw new Error(`Missing business privacy policy expected 403, received ${noPolicy.status}`);
+    const clinic = await post(siteClinic.slug, { type: "BOOKING", privacyAccepted: true, customerName: "Clinic Test", customerPhone: "09120000000", requestedAt: new Date(Date.now() + 86400000).toISOString() });
+    if (clinic.status !== 403) throw new Error(`Clinic intake restriction expected 403, received ${clinic.status}`);
 
     const noConsent = await post(siteA.slug, { type: "INQUIRY", customerName: "No Consent", customerPhone: "09120000000", message: "No consent request" });
     if (noConsent.status !== 400) throw new Error(`Missing privacy acknowledgement expected 400, received ${noConsent.status}`);
