@@ -53,6 +53,8 @@ jobs:
         run: npm run test:db
       - name: آزمون پایگاه داده درخواست‌ها و رزروها
         run: npm run test:requests
+      - name: آزمون ساخت امن حساب مدیر مرکزی
+        run: npm run test:admin-bootstrap
       - name: بررسی TypeScript
         run: npx tsc --noEmit
       - name: ساخت نسخه Next.js
