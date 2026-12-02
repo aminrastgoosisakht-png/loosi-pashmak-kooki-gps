@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonBody } from "@/lib/request-body";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
@@ -21,7 +22,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ websi
       return NextResponse.json({ error: "شما اجازه ویرایش این وب‌سایت را ندارید." }, { status: 403 });
     }
 
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request, 16 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const title = String(body.title ?? "").trim();
     const templateId = String(body.templateId ?? "");
     const heroTitle = String(body.heroTitle ?? "").trim();
