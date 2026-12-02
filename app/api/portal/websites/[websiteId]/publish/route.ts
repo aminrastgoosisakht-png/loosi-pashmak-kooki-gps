@@ -12,10 +12,19 @@ export async function POST(_request: Request, context: { params: Promise<{ websi
     if (!userId || session.role !== "CUSTOMER") return NextResponse.json({ error: "دسترسی مجاز نیست." }, { status: 403 });
     const { websiteId } = await context.params;
     const membership = await prisma.businessUser.findFirst({
-      where: { userId, business: { websites: { some: { id: websiteId } } } }, select: { role: true }
+      where: { userId, business: { websites: { some: { id: websiteId } } } }, select: { businessId: true, role: true }
     });
     if (!membership || !["OWNER", "ADMIN"].includes(membership.role)) return NextResponse.json({ error: "فقط مالک یا مدیر می‌تواند سایت را منتشر کند." }, { status: 403 });
-    const website = await prisma.website.update({ where: { id: websiteId }, data: { status: "PUBLISHED", publishedAt: new Date() } });
+    const updated = await prisma.website.updateMany({
+      where: { id: websiteId, businessId: membership.businessId },
+      data: { status: "PUBLISHED", publishedAt: new Date() }
+    });
+    if (!updated.count) return NextResponse.json({ error: "وب‌سایت پیدا نشد." }, { status: 404 });
+    const website = await prisma.website.findFirst({
+      where: { id: websiteId, businessId: membership.businessId },
+      select: { slug: true }
+    });
+    if (!website) return NextResponse.json({ error: "وب‌سایت پیدا نشد." }, { status: 404 });
     return NextResponse.json({ ok: true, url: "/s/" + website.slug });
   } catch {
     return NextResponse.json({ error: "انتشار سایت انجام نشد." }, { status: 500 });
