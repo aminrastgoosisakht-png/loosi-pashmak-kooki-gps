@@ -57,3 +57,25 @@ jobs:
         run: npx tsc --noEmit
       - name: ساخت نسخه Next.js
         run: npm run build
+      - name: اجرای محلی برنامه برای آزمون API
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/denasil-next.log 2>&1 &
+          echo $! > /tmp/denasil-next.pid
+          ready=0
+          for attempt in {1..30}; do
+            if curl --silent --show-error --fail http://127.0.0.1:3000/ -o /tmp/denasil-home.html; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/denasil-next.log
+            exit 1
+          fi
+      - name: آزمون HTTP واقعی درخواست و رزرو
+        run: npm run test:api:requests
+      - name: توقف برنامه محلی
+        if: always()
+        run: if [ -f /tmp/denasil-next.pid ]; then kill "$(cat /tmp/denasil-next.pid)" 2>/dev/null || true; fi
