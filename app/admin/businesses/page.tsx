@@ -23,7 +23,7 @@ export default function BusinessesPage(){
   e.preventDefault();setBusy(true);setError("");setCreated(null);setCopied(false);
   try{
    const r=await fetch("/api/admin/businesses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,industryType,templateId})});
-   const d=await r.json();if(!r.ok)setError(d.error||"ثبت انجام نشد.");else{setCreated(d);setName("");await loadBusinesses();}
+   const d=await r.json();if(!r.ok)setError(d.error||"ثبت انجام نشد.");else{setCreated({...d,inviteUrl:new URL(d.inviteUrl,window.location.origin).toString()});setName("");await loadBusinesses();}
   }catch{setError("ارتباط با سرور برقرار نشد.");}finally{setBusy(false);}
  }
  async function copyInvite(){if(!created)return;try{await navigator.clipboard.writeText(created.inviteUrl);setCopied(true);}catch{setCopied(false);}}
