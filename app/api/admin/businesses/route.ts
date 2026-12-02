@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     const industryType=String(body.industryType??"GENERAL") as IndustryType;
     if(name.length<2||name.length>120||!getSiteTemplate(templateId)||!allowed.includes(industryType))
       return NextResponse.json({error:"نام کسب‌وکار، نوع فعالیت یا قالب معتبر نیست."},{status:400});
+    if(industryType==="CLINIC")return NextResponse.json({error:"امکانات کلینیک و داده‌های سلامت تا تکمیل ارزیابی حقوقی و امنیتی غیرفعال هستند."},{status:403});
 
     const category=industryOptions.find(item=>item.id===industryType)?.title??"عمومی";
     const base=name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"business";
