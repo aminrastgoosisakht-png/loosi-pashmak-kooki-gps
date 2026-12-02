@@ -43,19 +43,19 @@ export async function GET(_request: Request, context: { params: Promise<{ websit
     const createdAt: { gte?: Date; lt?: Date } = {};
     if (from) createdAt.gte = new Date(from + "T00:00:00+03:30");
     if (to) { const until = new Date(to + "T00:00:00+03:30"); until.setUTCDate(until.getUTCDate() + 1); createdAt.lt = until; }
-    const where = {
+    const baseWhere = {
       businessId: result.businessId,
       websiteId,
-      ...(status !== "ALL" ? { status: status as OrderStatus } : {}),
       ...(from || to ? { createdAt } : {})
     };
+    const where = { ...baseWhere, ...(status !== "ALL" ? { status: status as OrderStatus } : {}) };
     const [orders, totalCount, deliveredCount, deliveredRevenue, newCount, activeCount] = await Promise.all([
       prisma.storeOrder.findMany({ where, include: { items: true }, orderBy: { createdAt: "desc" }, take: 200 }),
       prisma.storeOrder.count({ where }),
-      prisma.storeOrder.count({ where: { ...where, status: "DELIVERED" } }),
-      prisma.storeOrder.aggregate({ where: { ...where, status: "DELIVERED" }, _sum: { total: true } }),
-      prisma.storeOrder.count({ where: { ...where, status: "NEW" } }),
-      prisma.storeOrder.count({ where: { ...where, status: { in: ["CONFIRMED", "PREPARING"] } } })
+      prisma.storeOrder.count({ where: { ...baseWhere, status: "DELIVERED" } }),
+      prisma.storeOrder.aggregate({ where: { ...baseWhere, status: "DELIVERED" }, _sum: { total: true } }),
+      prisma.storeOrder.count({ where: { ...baseWhere, status: "NEW" } }),
+      prisma.storeOrder.count({ where: { ...baseWhere, status: { in: ["CONFIRMED", "PREPARING"] } } })
     ]);
     return NextResponse.json({ orders, stats: { totalCount, deliveredCount, deliveredRevenue: deliveredRevenue._sum.total || 0, newCount, activeCount } });
   } catch {
