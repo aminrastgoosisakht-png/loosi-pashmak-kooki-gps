@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { webcrypto } from "node:crypto";
 import ts from "typescript";
 
-globalThis.crypto = webcrypto;
+Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
 globalThis.btoa = value => Buffer.from(value, "binary").toString("base64");
 globalThis.atob = value => Buffer.from(value, "base64").toString("binary");
 
