@@ -1,11 +1,11 @@
 import {PrismaClient} from "@prisma/client";
 import {SignJWT} from "jose";
-import {randomUUID} from "node:crypto";
+import {randomUUID,createHash} from "node:crypto";
 const prisma=new PrismaClient();
 const baseUrl=process.env.TEST_BASE_URL||"http://127.0.0.1:3000";
 const secret=process.env.SESSION_SECRET;
 const suffix=randomUUID().replace(/-/g,"");
-let business,user;
+let business,user,createdBusinessId;
 async function main(){
  if(!secret||secret.length<32)throw new Error("SESSION_SECRET is required for the privacy API test");
  const token=await new SignJWT({email:"platform-admin-ci@example.invalid",role:"SUPER_ADMIN"})
@@ -33,15 +33,17 @@ async function main(){
   const create=await fetch(baseUrl+"/api/admin/businesses",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({name:"CI Invite Only Business "+suffix,industryType:"SERVICES",templateId:"corporate"})});
   if(create.status!==201)throw new Error("Privacy-safe business creation failed: "+create.status+" "+await create.text());
   const created=await create.json();
+  createdBusinessId=created.businessId;
   if(!created.inviteUrl||created.loginEmail||created.initialPassword||created.email||created.password)throw new Error("Central admin creation must return only an owner invitation, never account credentials");
   const invitationToken=created.inviteUrl.split("#")[1];
   if(!invitationToken||invitationToken.length<40)throw new Error("Invitation token is missing or malformed");
-  await prisma.businessInvitation.findFirstOrThrow({where:{businessId:created.businessId,tokenHash:(await import("node:crypto")).createHash("sha256").update(invitationToken).digest("hex")}});
+  await prisma.businessInvitation.findFirstOrThrow({where:{businessId:created.businessId,tokenHash:createHash("sha256").update(invitationToken).digest("hex")}});
   console.log("PASS: platform admin cannot access portal CRM, admin directory omits owner PII, and account creation returns only a one-time invitation.");
-  await prisma.business.delete({where:{id:created.businessId}});
+  await prisma.business.delete({where:{id:created.businessId}});\n  createdBusinessId=undefined;
  }finally{
   if(user)await prisma.user.delete({where:{id:user.id}});
   if(business)await prisma.business.delete({where:{id:business.id}});
+  if(createdBusinessId)await prisma.business.delete({where:{id:createdBusinessId}});
   await prisma.$disconnect();
  }
 }
