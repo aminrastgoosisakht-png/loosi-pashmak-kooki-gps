@@ -41,3 +41,27 @@ export async function POST(request: Request) {
     return NextResponse.json({error:"ساخت کسب‌وکار انجام نشد. اطلاعات و اتصال پایگاه داده را بررسی کنید."},{status:500});
   }
 }
+
+export async function GET() {
+  try {
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    if (!token) return NextResponse.json({ error: "دسترسی غیرمجاز است." }, { status: 401 });
+    const session = await verifySession(token);
+    if (!session.sub || !["SUPER_ADMIN", "PLATFORM_SUPPORT"].includes(String(session.role))) {
+      return NextResponse.json({ error: "دسترسی غیرمجاز است." }, { status: 403 });
+    }
+    const businesses = await prisma.business.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: {
+        id: true, name: true, slug: true, category: true, phone: true, createdAt: true,
+        websites: { select: { id: true, title: true, slug: true, status: true, templateId: true, enabledModules: true } },
+        users: { select: { role: true, user: { select: { name: true, email: true } } } },
+        _count: { select: { products: true, orders: true, requests: true } }
+      }
+    });
+    return NextResponse.json({ businesses });
+  } catch {
+    return NextResponse.json({ error: "دریافت فهرست کسب‌وکارها انجام نشد." }, { status: 500 });
+  }
+}
