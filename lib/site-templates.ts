@@ -27,7 +27,7 @@ export function getRecommendedTemplate(industryType: string) {
     GENERAL: "corporate", RETAIL: "store", SERVICES: "services",
     RESTAURANT: "restaurant", CLINIC: "services", HOSPITALITY: "hospitality",
     INDUSTRIAL: "industrial", CONTRACTING: "contractor",
-    REAL_ESTATE: "real-estate", EDUCATION: "academy", REPAIR: "repair",
+    REAL_ESTATE: "real-estate", EDUCATION: "academy", REPAIR: "repair", BEAUTY_ACADEMY: "beauty-academy",
   };
   return map[industryType] ?? "corporate";
 }
