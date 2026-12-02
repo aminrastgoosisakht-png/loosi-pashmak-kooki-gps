@@ -27,6 +27,6 @@ export default async function AdminPage() {
       <article><strong>{websiteCount}</strong><span>وب‌سایت ثبت‌شده</span></article>
     </section>
     <div className="admin-actions"><a href="/admin/businesses">＋ ثبت کسب‌وکار جدید</a><a href="/admin/templates">مدیریت قالب‌های سایت ←</a><a href="/portal/login">صفحه ورود مشتری ←</a></div>
-    <section className="admin-note"><h2>مدیریت کسب‌وکارها</h2><p>از بخش «ثبت کسب‌وکار جدید» می‌توانید کسب‌وکار، حساب مدیر مشتری و وب‌سایت اولیه را ایجاد کنید. پس از ورود مشتری، تنظیمات سایت و امکانات فعال آن از پنل اختصاصی مدیریت می‌شود.</p></section>
+    <section className="admin-note"><h2>مدیریت کسب‌وکارها</h2><p>از بخش «ثبت کسب‌وکار جدید» فضای کسب‌وکار و وب‌سایت اولیه را بسازید و پیوند دعوت یک‌بارمصرف را امن به مالک بدهید. مالک خودش حساب شخصی را می‌سازد؛ اطلاعات حساب و مشتریان در پنل مرکزی نمایش داده نمی‌شوند.</p></section>
   </main>;
 }
