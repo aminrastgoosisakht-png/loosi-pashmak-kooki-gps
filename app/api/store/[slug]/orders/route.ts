@@ -10,6 +10,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     const parsedBody = await readJsonBody(request, 32 * 1024);
     if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
     const body = parsedBody.data;
+    if (body.privacyAccepted !== true) return NextResponse.json({ error: "برای ثبت سفارش، اطلاعیه حریم خصوصی را مطالعه و تأیید کنید." }, { status: 400 });
     const { slug } = await context.params;
     const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED" }, select: { id: true, businessId: true, enabledModules: true } });
     if (!website) return NextResponse.json({ error: "وب‌سایت پیدا نشد یا هنوز منتشر نشده است." }, { status: 404 });
@@ -56,6 +57,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
       const orderNumber = "DN" + randomBytes(8).toString("hex").toUpperCase();
       const createdOrder = await tx.storeOrder.create({ data: {
         businessId: website.businessId, websiteId: website.id, orderNumber, idempotencyKey, customerName, customerPhone, deliveryAddress, note: note || null,
+        privacyNoticeVersion: "2026-12-02-v1", privacyNoticeAcceptedAt: new Date(),
         subtotal, total: subtotal,
         items: { create: lines.map(line => ({ productId: line.product.id, productName: line.product.name, quantity: line.quantity, unitPrice: line.unitPrice, lineTotal: line.lineTotal })) }
       }, include: { items: true } });
