@@ -1,0 +1,44 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+type Booking={id:number,name:string,phone:string,service:string,date:string,time:string,status:string};
+type Student={id:number,name:string,phone:string,course:string,mode:string,status:string};
+type Course={id:number,name:string,mode:string,capacity:number,registered:number,price:string};
+const seedBookings:Booking[]=[
+{id:101,name:"نگار محمدی",phone:"09120000001",service:"ترمیم کاشت",date:"2026-12-05",time:"11:00",status:"در انتظار تأیید"},
+{id:102,name:"سارا احمدی",phone:"09120000002",service:"ژلیش طبیعی",date:"2026-12-05",time:"14:30",status:"تأیید شده"},
+{id:103,name:"مریم رضایی",phone:"09120000003",service:"طراحی ویژه",date:"2026-12-06",time:"16:00",status:"در انتظار تأیید"}];
+const seedStudents:Student[]=[
+{id:201,name:"الهام کریمی",phone:"09121111111",course:"دوره جامع مقدماتی کاشت ناخن",mode:"حضوری",status:"در حال بررسی"},
+{id:202,name:"آرزو حسینی",phone:"09122222222",course:"تکنیک‌های پیشرفته و ترمیم",mode:"آنلاین",status:"ثبت‌نام تأیید شد"},
+{id:203,name:"ترانه موسوی",phone:"09123333333",course:"طراحی و دیزاین حرفه‌ای",mode:"ویدئویی",status:"در انتظار تماس"}];
+const seedCourses:Course[]=[
+{id:1,name:"دوره جامع مقدماتی کاشت ناخن",mode:"حضوری",capacity:8,registered:5,price:"با مشاوره"},
+{id:2,name:"تکنیک‌های پیشرفته و ترمیم",mode:"حضوری و آنلاین",capacity:10,registered:7,price:"با مشاوره"},
+{id:3,name:"طراحی و دیزاین حرفه‌ای",mode:"ویدئویی",capacity:100,registered:24,price:"نمونه"}];
+const tabs=[["overview","نمای کلی","▦"],["bookings","رزروهای سالن","◷"],["students","هنرجویان","♙"],["courses","دوره‌ها","▤"],["settings","تنظیمات مجموعه","⚙"]];
+export default function TalaadisPanel(){
+ const [tab,setTab]=useState("overview"),[bookings,setBookings]=useState(seedBookings),[students,setStudents]=useState(seedStudents),[courses,setCourses]=useState(seedCourses),[loaded,setLoaded]=useState(false),[query,setQuery]=useState("");
+ useEffect(()=>{try{const raw=localStorage.getItem("talaadis-demo-panel");if(raw){const d=JSON.parse(raw);setBookings(d.bookings||seedBookings);setStudents(d.students||seedStudents);setCourses(d.courses||seedCourses)}}catch{}setLoaded(true)},[]);
+ useEffect(()=>{if(loaded)localStorage.setItem("talaadis-demo-panel",JSON.stringify({bookings,students,courses}))},[loaded,bookings,students,courses]);
+ const pending=bookings.filter(x=>x.status==="در انتظار تأیید").length;
+ const filteredBookings=useMemo(()=>bookings.filter(x=>(x.name+x.phone+x.service).includes(query)),[bookings,query]);
+ const filteredStudents=useMemo(()=>students.filter(x=>(x.name+x.phone+x.course).includes(query)),[students,query]);
+ const changeBooking=(id:number,status:string)=>setBookings(old=>old.map(x=>x.id===id?{...x,status}:x));
+ const changeStudent=(id:number,status:string)=>setStudents(old=>old.map(x=>x.id===id?{...x,status}:x));
+ const reset=()=>{setBookings(seedBookings);setStudents(seedStudents);setCourses(seedCourses);localStorage.removeItem("talaadis-demo-panel")};
+ return <main className="tal-panel" dir="rtl">
+  <aside className="tal-side"><a href="/talaadis-preview" className="tal-panel-brand"><span>T✦</span><b>TALAADIS<small>BEAUTY STUDIO & ACADEMY</small></b></a><div className="tal-side-label">مدیریت مجموعه</div>{tabs.map(([id,label,icon])=><button key={id} onClick={()=>{setTab(id);setQuery("")}} className={tab===id?"active":""}><i>{icon}</i>{label}</button>)}<div className="tal-side-bottom"><span/> حالت نمایشی فعال است<br/><small>اطلاعات فقط در همین مرورگر ذخیره می‌شود.</small></div></aside>
+  <section className="tal-panel-main"><header className="tal-panel-top"><div><span>پنل مدیریت</span><b> / {tabs.find(x=>x[0]===tab)?.[1]}</b></div><a href="/talaadis-preview">مشاهده وب‌سایت ↗</a></header>
+   <div className="tal-panel-content"><div className="tal-panel-title"><div><span className="tal-kicker">TALAADIS CONTROL CENTER</span><h1>{tab==="overview"?"سلام، به پنل TALAADIS خوش آمدید":tabs.find(x=>x[0]===tab)?.[1]}</h1><p>مدیریت خدمات سالن و فعالیت‌های آکادمی در یک فضای یکپارچه</p></div><span className="tal-demo-badge">● نسخه نمایشی</span></div>
+   {tab==="overview"&&<><div className="tal-metrics"><article><small>درخواست‌های رزرو</small><b>{bookings.length}</b><span>کل درخواست‌ها</span></article><article><small>رزروهای نیازمند بررسی</small><b>{pending}</b><span>در انتظار تأیید</span></article><article><small>هنرجویان</small><b>{students.length}</b><span>درخواست و ثبت‌نام</span></article><article><small>دوره‌های فعال</small><b>{courses.length}</b><span>حضوری، آنلاین و ویدئویی</span></article></div><div className="tal-panel-columns"><section className="tal-panel-box"><div className="tal-box-head"><h2>رزروهای اخیر</h2><button onClick={()=>setTab("bookings")}>مشاهده همه ←</button></div>{bookings.slice(0,3).map(x=><div className="tal-mini-row" key={x.id}><span className="tal-avatar">{x.name[0]}</span><div><b>{x.name}</b><small>{x.service} · {x.date} · {x.time}</small></div><em>{x.status}</em></div>)}</section><section className="tal-panel-box"><div className="tal-box-head"><h2>درخواست‌های آموزشی</h2><button onClick={()=>setTab("students")}>مشاهده همه ←</button></div>{students.slice(0,3).map(x=><div className="tal-mini-row" key={x.id}><span className="tal-avatar">{x.name[0]}</span><div><b>{x.name}</b><small>{x.course}</small></div><em>{x.status}</em></div>)}</section></div><div className="tal-panel-box"><div className="tal-box-head"><h2>دوره‌های آکادمی و ظرفیت</h2><button onClick={()=>setTab("courses")}>مدیریت دوره‌ها ←</button></div>{courses.map(x=><div className="tal-capacity" key={x.id}><div><b>{x.name}</b><small>{x.mode} · {x.registered} از {x.capacity} نفر</small></div><div className="tal-progress"><i style={{width:Math.min(100,x.registered/x.capacity*100)+"%"}}/></div></div>)}</div></>}
+   {tab==="bookings"&&<div className="tal-panel-box"><div className="tal-box-head"><h2>مدیریت رزرو خدمات ناخن</h2><span>{bookings.length} درخواست</span></div><input className="tal-search" placeholder="جست‌وجو نام، تلفن یا خدمت..." value={query} onChange={e=>setQuery(e.target.value)}/><div className="tal-table-wrap"><table><thead><tr><th>مشتری</th><th>خدمت</th><th>تاریخ و ساعت</th><th>وضعیت</th><th>اقدام</th></tr></thead><tbody>{filteredBookings.map(x=><tr key={x.id}><td><b>{x.name}</b><small>{x.phone}</small></td><td>{x.service}</td><td>{x.date}<small>{x.time}</small></td><td><span className="tal-status">{x.status}</span></td><td><select value={x.status} onChange={e=>changeBooking(x.id,e.target.value)}><option>در انتظار تأیید</option><option>تأیید شده</option><option>انجام شد</option><option>لغو شده</option></select></td></tr>)}</tbody></table></div></div>}
+   {tab==="students"&&<div className="tal-panel-box"><div className="tal-box-head"><h2>مدیریت هنرجویان و متقاضیان</h2><span>{students.length} نفر</span></div><input className="tal-search" placeholder="جست‌وجو نام، تلفن یا دوره..." value={query} onChange={e=>setQuery(e.target.value)}/><div className="tal-table-wrap"><table><thead><tr><th>هنرجو</th><th>دوره انتخابی</th><th>شیوه آموزش</th><th>وضعیت</th><th>اقدام</th></tr></thead><tbody>{filteredStudents.map(x=><tr key={x.id}><td><b>{x.name}</b><small>{x.phone}</small></td><td>{x.course}</td><td>{x.mode}</td><td><span className="tal-status">{x.status}</span></td><td><select value={x.status} onChange={e=>changeStudent(x.id,e.target.value)}><option>در حال بررسی</option><option>ثبت‌نام تأیید شد</option><option>در انتظار تماس</option><option>تکمیل دوره</option><option>رد درخواست</option></select></td></tr>)}</tbody></table></div></div>}
+   {tab==="courses"&&<div className="tal-panel-box"><div className="tal-box-head"><h2>دوره‌های آموزشی</h2><span>{courses.length} دوره نمونه</span></div>{courses.map(x=><div className="tal-course-admin" key={x.id}><div><b>{x.name}</b><small>{x.mode} · ظرفیت {x.capacity} نفر · شهریه: {x.price}</small></div><strong>{x.registered}/{x.capacity}</strong></div>)}<p className="tal-panel-hint">در نسخه عملیاتی، افزودن و ویرایش دوره، قیمت‌گذاری، بارگذاری ویدئو و مدیریت ظرفیت به این بخش متصل می‌شود.</p></div>}
+   {tab==="settings"&&<div className="tal-panel-box"><h2>تنظیمات مجموعه</h2><div className="tal-settings-grid"><label>نام تجاری<input value="TALAADIS" readOnly/></label><label>نوع فعالیت<input value="خدمات ناخن و آکادمی آموزشی" readOnly/></label><label>شماره تماس<input placeholder="پس از دریافت از صاحب مجموعه"/></label><label>آدرس سالن<input placeholder="شهر و نشانی دقیق"/></label><label>شناسه شبکه اجتماعی<input placeholder="مثلاً Instagram ID"/></label><label>ساعات کاری<input placeholder="روزها و ساعت فعالیت"/></label></div><p className="tal-panel-hint">این فیلدها در پیش‌نمایش فقط برای نمایش چیدمان هستند و هنوز ذخیره نمی‌شوند.</p></div>}
+   <div className="tal-panel-foot"><span>نمونه آزمایشی — اطلاعات ساختگی</span><button onClick={reset}>بازنشانی داده‌های نمایشی</button></div>
+   </div>
+  </section>
+ </main>
+}
