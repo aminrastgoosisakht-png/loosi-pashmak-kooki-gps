@@ -16,7 +16,7 @@ async function authorize(websiteId: string) {
   });
   if(!member||!["OWNER","ADMIN","STAFF"].includes(member.role)) return {error:"به انبار این وب‌سایت دسترسی ندارید.",status:403 as const};
   if(!member.business.websites[0]?.enabledModules.includes("PRODUCTS")) return {error:"ماژول محصولات فعال نیست.",status:403 as const};
-  return {businessId:member.businessId,role:member.role};
+  return {businessId:member.businessId,role:member.role,userId};
 }
 
 export async function GET(request:Request,context:{params:Promise<{websiteId:string}>}) {
@@ -67,7 +67,7 @@ export async function POST(request:Request,context:{params:Promise<{websiteId:st
       const movement=await tx.inventoryMovement.create({data:{
         businessId:access.businessId,productId,productName:product.name,
         type:direction==="IN"?"ADJUSTMENT_IN":"ADJUSTMENT_OUT",
-        quantity,balanceAfter:balance,note:note||null,createdBy:String((await verifySession((await cookies()).get(SESSION_COOKIE)!.value)).sub||"")
+        quantity,balanceAfter:balance,note:note||null,createdBy:access.userId
       }});
       return {movement,stock:balance};
     });
