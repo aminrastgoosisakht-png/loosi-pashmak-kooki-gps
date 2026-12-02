@@ -6,14 +6,14 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/talaadis-preview",
     name: "TALAADIS | Beauty Studio & Academy",
     short_name: "TALAADIS",
-    description: "پیش‌نمایش خدمات ناخن و آکادمی TALAADIS",
+    description: "TALAADIS nail studio and academy preview | پیش‌نمایش خدمات ناخن و آکادمی",
     lang: "fa",
     dir: "rtl",
     start_url: "/talaadis-preview",
     scope: "/talaadis-preview",
     display: "standalone",
-    background_color: "#f8f5f2",
-    theme_color: "#342a31",
+    background_color: "#090909",
+    theme_color: "#090909",
     icons: [
       { src: "/talaadis-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }
     ]
