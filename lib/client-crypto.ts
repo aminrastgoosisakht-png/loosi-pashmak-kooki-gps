@@ -65,7 +65,7 @@ async function deriveBackupKey(passphrase: string, salt: Uint8Array): Promise<Cr
   assertPassphrase(passphrase);
   const material = await webCrypto().subtle.importKey("raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
   return webCrypto().subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS },
+    { name: "PBKDF2", hash: "SHA-256", salt: new Uint8Array(salt).buffer, iterations: PBKDF2_ITERATIONS },
     material,
     { name: "AES-GCM", length: AES_LENGTH },
     false,
