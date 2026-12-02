@@ -36,21 +36,25 @@ export async function POST(request: Request) {
     const invitationToken=randomBytes(32).toString("base64url");
     const tokenHash=createHash("sha256").update(invitationToken).digest("hex");
     const expiresAt=new Date(Date.now()+72*60*60*1000);
+    const previewToken=randomBytes(32).toString("base64url");
+    const previewTokenHash=createHash("sha256").update(previewToken).digest("hex");
+    const previewExpiresAt=new Date(Date.now()+14*24*60*60*1000);
 
     const created=await prisma.$transaction(async tx=>{
       const business=await tx.business.create({data:{name,slug,category}});
       const website=await tx.website.create({data:{
         businessId:business.id,title:name,slug:websiteSlug,templateId,industryType,
-        enabledModules:getDefaultModules(industryType),content:buildStarterWebsiteContent(name),status:"DRAFT"
+        enabledModules:getDefaultModules(industryType),content:buildStarterWebsiteContent(name),previewTokenHash,previewExpiresAt,status:"DRAFT"
       }});
       await tx.businessInvitation.create({data:{
         businessId:business.id,tokenHash,expiresAt,createdBy:adminId
       }});
-      return {businessId:business.id,websiteId:website.id,industryType,enabledModules:website.enabledModules};
+      return {businessId:business.id,websiteId:website.id,industryType,enabledModules:website.enabledModules,websiteSlug:website.slug,templateId:website.templateId};
     });
     const inviteUrl="/invite#"+invitationToken;
+    const previewUrl="/preview/"+created.websiteSlug+"?token="+previewToken;
     return NextResponse.json({
-      ok:true,...created,inviteUrl,expiresAt,
+      ok:true,...created,inviteUrl,expiresAt,previewUrl,previewExpiresAt,
       message:"کسب‌وکار ساخته شد. پیوند یک‌بارمصرف را مستقیماً و امن به مالک کسب‌وکار بدهید. مالک خودش نام، ایمیل و رمز عبورش را ثبت می‌کند؛ این اطلاعات به پنل مدیریت مرکزی نمایش داده نمی‌شوند."
     },{status:201,headers:{"Cache-Control":"no-store"}});
   } catch(error) {
