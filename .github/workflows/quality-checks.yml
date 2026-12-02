@@ -84,6 +84,8 @@ jobs:
           fi
       - name: آزمون HTTP واقعی درخواست و رزرو
         run: npm run test:api:requests
+      - name: آزمون عدم دسترسی مدیر مرکزی به حساب و حریم خصوصی مشتریان
+        run: npm run test:platform-privacy
       - name: توقف برنامه محلی
         if: always()
         run: if [ -f /tmp/denasil-next.pid ]; then kill "$(cat /tmp/denasil-next.pid)" 2>/dev/null || true; fi
