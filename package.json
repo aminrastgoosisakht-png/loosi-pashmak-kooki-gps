@@ -16,7 +16,8 @@
     "test:customers": "node scripts/test-customer-directory.mjs",
     "test:inventory": "node scripts/test-inventory-ledger.mjs",
     "test:privacy-invitations": "node scripts/test-privacy-invitations.mjs",
-    "test:platform-privacy": "node scripts/test-platform-privacy-api.mjs"
+    "test:platform-privacy": "node scripts/test-platform-privacy-api.mjs",
+    "test:crypto": "node scripts/test-client-crypto.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.10.1",
