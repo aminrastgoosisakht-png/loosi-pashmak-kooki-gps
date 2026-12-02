@@ -113,3 +113,122 @@
 
 .business-directory{margin-top:42px}.business-directory .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.business-directory .section-head h2{font-size:20px;margin:8px 0}.business-directory .section-head button{border:1px solid #dfe7ed;border-radius:8px;background:#fff;padding:9px 14px;font:inherit;font-size:11px;cursor:pointer}
 .business-directory-card{background:#fff;border:1px solid #e5ebf0;border-radius:13px;padding:18px;margin:12px 0}.business-directory-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.business-directory-head h3{margin:0 0 6px;font-size:16px}.business-directory-head small,.business-directory-card>p{font-size:11px;color:#7a8796}.business-directory-head>span{font-size:10px;padding:6px 9px;border-radius:20px;background:#edf7f4;color:#087f77;white-space:nowrap}.business-directory-stats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.business-directory-stats span{background:#f4f7fa;border-radius:7px;padding:7px 10px;font-size:10px;color:#536273}.business-website-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #edf0f3;padding:10px 0;font-size:11px}.business-website-row a{color:#078d83}
+
+
+/* TALAADIS customer preview */
+.talaadis{--tal-ink:#29251f;--tal-muted:#81796f;--tal-gold:#b18b5d;--tal-rose:#d9b8a9;--tal-cream:#f7f3ed;--tal-line:#e9e1d7;background:#fbfaf8;color:var(--tal-ink);font-family:Vazirmatn,Tahoma,sans-serif;overflow:hidden;padding-bottom:0}
+.talaadis button,.talaadis input,.talaadis select,.talaadis textarea{font:inherit}
+.tal-preview-bar{min-height:32px;background:#28241f;color:#e9dfd2;display:flex;align-items:center;justify-content:space-between;padding:6px 5vw;font-size:9px;letter-spacing:.3px}
+.tal-preview-bar b{color:#d8b98f;font-size:10px;letter-spacing:1px}
+.tal-header{height:88px;padding:0 7vw;display:flex;align-items:center;justify-content:space-between;background:#fbfaf8;border-bottom:1px solid var(--tal-line);gap:25px;position:relative;z-index:5}
+.tal-brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--tal-ink);flex-shrink:0}
+.tal-logo{width:45px;height:45px;border:1px solid var(--tal-gold);border-radius:50%;display:grid;place-items:center;font-family:Georgia,serif;font-size:27px;color:var(--tal-gold);position:relative}
+.tal-logo span{position:absolute;font-family:Arial;font-size:10px;top:3px;right:5px}
+.tal-brand b,.tal-brand small{display:block}
+.tal-brand b{font-family:Georgia,serif;font-size:19px;letter-spacing:3px;font-weight:500}
+.tal-brand small{font-size:8px;letter-spacing:1.6px;color:#8f8273;margin-top:4px;direction:ltr}
+.tal-nav{display:flex;align-items:center;gap:27px}
+.tal-nav button,.tal-footer button{border:0;background:none;color:#746b61;font-size:11px;cursor:pointer;padding:8px 0}
+.tal-nav button.selected,.tal-nav button:hover{color:#a27b4f}
+.tal-header-cta,.tal-hero-actions button,.tal-academy-copy>button{border:0;background:#29251f;color:#fff;padding:13px 20px;font-size:11px;cursor:pointer}
+.tal-header-cta span,.tal-hero-actions span,.tal-academy-copy button span{color:#d6b78b;margin-right:8px}
+.tal-menu-toggle{display:none;border:1px solid var(--tal-line);background:#fff;border-radius:6px;padding:7px 10px}
+.tal-hero{min-height:570px;padding:75px 10vw 65px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:45px;background:linear-gradient(110deg,#f8f5f0,#f1e9df)}
+.tal-kicker{display:inline-flex;align-items:center;gap:9px;font-size:9px;letter-spacing:1.6px;color:#a27d54}
+.tal-kicker i{display:inline-block;width:25px;height:1px;background:var(--tal-gold)}
+.tal-hero h1{font-size:clamp(39px,5vw,63px);font-weight:400;line-height:1.45;margin:22px 0 15px;letter-spacing:-1px}
+.tal-hero h1 em,.tal-academy-copy h2 em,.tal-enrol h2 em{font-style:normal;color:#a27d54}
+.tal-hero-copy>p{font-size:13px;line-height:2.4;color:#746b61;max-width:480px}
+.tal-hero-actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:27px}
+.tal-hero-actions button{padding:14px 21px}
+.tal-hero-actions .outline{background:transparent;color:#4f473e;border:1px solid #cfc2b2}
+.tal-hero-note{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:36px;font-size:9px;color:#938779}
+.tal-hero-note span{color:#b18b5d}
+.tal-hero-art{height:410px;position:relative;display:grid;place-items:center}
+.tal-art-ring{position:absolute;border:1px solid #cdb99f;border-radius:50%}
+.ring-a{width:340px;height:340px}.ring-b{width:290px;height:390px;transform:rotate(38deg);border-color:#e0cfc0}
+.tal-art-card{width:245px;height:320px;background:linear-gradient(145deg,#c7a98b,#9b795d);box-shadow:0 24px 60px #7d5e3b30;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#fff;position:relative;outline:1px solid #ffffff80;outline-offset:-12px}
+.tal-art-card>span{font-size:8px;letter-spacing:3px}.tal-art-card>b{font-family:Georgia,serif;font-size:142px;font-weight:400;line-height:1.3;text-shadow:0 8px 25px #513b2c35}.tal-art-card small{font-size:8px;letter-spacing:2px}
+.tal-art-stamp{position:absolute;bottom:40px;left:2%;background:#fbfaf8;border:1px solid #e6d9ca;padding:13px 17px;font-family:Georgia,serif;letter-spacing:2px;font-size:10px;text-align:center;transform:rotate(-7deg);box-shadow:0 8px 22px #38281912}
+.tal-art-stamp small{font-size:7px;color:#9e856a}.tal-art-caption{position:absolute;top:32px;right:3%;font-size:11px;color:#92795e;writing-mode:vertical-rl;letter-spacing:2px}
+.tal-intro-strip{padding:25px 10vw;background:#29251f;color:#fff;display:flex;align-items:center;justify-content:space-around;gap:18px}
+.tal-intro-strip div{display:flex;flex-direction:column;gap:6px}.tal-intro-strip b{font-size:12px;font-weight:500}.tal-intro-strip span{font-size:9px;color:#b9afa2}.tal-intro-strip>i{font-style:normal;color:#c5a77e}
+.tal-section{padding:85px 9vw}
+.tal-section-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:30px}
+.tal-section-heading h2{font-size:29px;font-weight:400;margin:11px 0 5px}
+.tal-section-heading p{font-size:11px;color:#8b8177;margin:0}
+.tal-text-link{border:0;background:none;color:#98744d;font-size:11px;cursor:pointer}
+.tal-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tal-filter button{border:1px solid #e6ded4;background:transparent;border-radius:20px;padding:7px 15px;font-size:10px;color:#7e7469;cursor:pointer}
+.tal-filter button.on{background:#29251f;color:#fff;border-color:#29251f}
+.tal-service-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.tal-service-card{background:#fff;border:1px solid #eee8e0}
+.tal-service-visual{height:175px;display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px;background:linear-gradient(135deg,#e8d8c8,#b89b80);color:#fff;position:relative;overflow:hidden}
+.tal-service-visual:after{content:"";position:absolute;width:170px;height:170px;border:1px solid #ffffff70;border-radius:50%;left:-30px;bottom:-90px}
+.tal-service-visual b{font-family:Georgia,serif;font-size:65px;font-weight:400;align-self:center;line-height:1}
+.tal-service-visual span{font-size:9px;letter-spacing:1px}.tal-service-visual small{font-size:7px;letter-spacing:2px}
+.visual-1{background:linear-gradient(135deg,#c7c1b6,#8f877e)}.visual-2{background:linear-gradient(135deg,#d9b6ad,#a87876)}.visual-3{background:linear-gradient(135deg,#b6a48c,#716354)}
+.tal-service-info{padding:17px}
+.tal-service-info>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tal-service-info h3{font-size:13px;font-weight:500;margin:0}
+.tal-service-info>div:first-child span{font-size:8px;color:#9a8f83;white-space:nowrap}
+.tal-service-info p{font-size:10px;color:#8a8076;line-height:2;margin:10px 0 15px}
+.tal-service-bottom{border-top:1px solid #f0ece7;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tal-service-bottom>b{font-size:10px;color:#9b7853;font-weight:500}
+.tal-service-bottom button{border:0;background:none;color:#5d554b;font-size:10px;cursor:pointer}
+.tal-service-bottom button span{color:#a47e52;margin-right:5px}
+.tal-disclaimer{font-size:9px;color:#a49a90;margin-top:18px}
+.tal-academy{padding:85px 10vw;background:#2c2823;color:#f8f3ec;display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:center}
+.tal-academy-copy .tal-kicker{color:#d2b58c}
+.tal-academy-copy h2{font-size:40px;font-weight:400;line-height:1.55;margin:18px 0}
+.tal-academy-copy h2 em{color:#d1ad7f}
+.tal-academy-copy>p{font-size:12px;line-height:2.4;color:#c4bbb0;max-width:420px}
+.tal-academy-points{display:flex;flex-direction:column;gap:12px;margin:25px 0;color:#ddd2c4;font-size:10px}
+.tal-academy-points span: first-letter{color:#d4b68b}
+.tal-academy-copy>button{background:#d0ad80;color:#29251f}
+.tal-academy-copy>button span{color:#29251f}
+.tal-course-panel{border:1px solid #655b4f;padding:25px 28px}
+.tal-course-panel-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #655b4f;padding-bottom:16px}
+.tal-course-panel-head span{font-size:8px;letter-spacing:2px;color:#d0ad80}.tal-course-panel-head b{font-size:13px;font-weight:400}
+.tal-course-panel article{display:grid;grid-template-columns:32px 1fr 18px;gap:14px;padding:21px 0;border-bottom:1px solid #554d43;align-items:start}
+.tal-course-number{font-family:Georgia,serif;color:#d0ad80;font-size:17px}
+.tal-course-panel article h3{font-size:12px;font-weight:500;margin:0 0 7px}
+.tal-course-panel article p{font-size:9px;color:#b7ada1;margin:0 0 9px;line-height:1.9}
+.tal-course-panel article small{font-size:8px;color:#d0ad80}
+.tal-course-arrow{color:#d0ad80;font-size:15px;font-weight:400}
+.tal-course-more{margin-top:17px;border:0;background:none;color:#d0ad80;font-size:10px;cursor:pointer}
+.tal-gallery{background:#f4efe8}
+.tal-gallery-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+.tal-gallery-tile{height:245px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative;overflow:hidden;background:linear-gradient(155deg,#d8c4ad,#a58b70)}
+.tal-gallery-tile:after{content:"✧";position:absolute;font-family:Georgia,serif;font-size:110px;opacity:.25;align-self:center;top:50px}
+.tal-gallery-tile span,.tal-gallery-tile b{position:relative;z-index:1}.tal-gallery-tile span{font-size:8px;letter-spacing:2px}.tal-gallery-tile b{font-size:12px;font-weight:400}
+.tile-two{background:linear-gradient(155deg,#cbb6ae,#92766f)}.tile-three{background:linear-gradient(155deg,#c4bcae,#7d766c)}.tile-four{background:linear-gradient(155deg,#b4a18c,#78634f)}
+.tal-booking-section{padding:85px 10vw;background:#eee6dc;display:grid;grid-template-columns:.85fr 1.15fr;gap:70px;align-items:start}
+.tal-form-copy h2{font-size:35px;font-weight:400;line-height:1.6;margin:18px 0}
+.tal-form-copy>p{font-size:12px;line-height:2.2;color:#7c7167}
+.tal-form-aside{margin-top:30px;display:grid;grid-template-columns:1fr;gap:7px}
+.tal-form-aside b{font-size:11px;font-weight:500;margin-top:10px}.tal-form-aside span{font-size:9px;color:#887d72}
+.tal-form{background:#fff;padding:28px;display:flex;flex-direction:column;gap:10px;border:1px solid #e8dfd4}
+.tal-form h3{font-size:16px;font-weight:500;margin:0 0 8px}
+.tal-form label{font-size:10px;color:#5f564d;display:flex;flex-direction:column;gap:7px}
+.tal-form input,.tal-form select,.tal-form textarea{border:1px solid #e7e0d7;background:#fcfbf9;padding:11px 12px;min-width:0;width:100%;font-size:11px;color:#3b352e;outline:none;border-radius:0}
+.tal-form input:focus,.tal-form select:focus,.tal-form textarea:focus{border-color:#b18b5d}
+.tal-form textarea{min-height:75px;resize:vertical}
+.tal-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tal-form>button{border:0;background:#29251f;color:#fff;padding:13px;font-size:11px;cursor:pointer;margin-top:5px}
+.tal-form>small{font-size:8px;color:#a0978d;line-height:1.9}
+.tal-form-success{background:#edf5eb;border:1px solid #d5e5d1;color:#456a42;padding:10px;font-size:10px;line-height:2}
+.tal-enrol{padding:85px 10vw;display:grid;grid-template-columns:1fr 1fr;gap:65px;align-items:center;background:#fbfaf8}
+.tal-enrol h2{font-size:31px;font-weight:400;line-height:1.7;margin:15px 0}
+.tal-enrol>div>p{font-size:12px;color:#81776d;line-height:2.2;max-width:460px}
+.tal-enrol-form{box-shadow:0 18px 55px #4c3b2710}
+.tal-footer{background:#29251f;color:#f8f3ec;padding:50px 9vw 20px;display:grid;grid-template-columns:1fr .65fr 1fr;gap:35px}
+.tal-footer .tal-brand{color:#fff}.tal-footer .tal-logo{color:#d0ad80;border-color:#d0ad80}
+.tal-footer-main>p{font-size:10px;color:#bcb2a6;margin-top:18px}
+.tal-footer>div:not(:first-child){display:flex;flex-direction:column;align-items:flex-start;gap:11px}
+.tal-footer>div>b{font-size:11px;font-weight:500;color:#d0ad80;margin-bottom:4px}
+.tal-footer button,.tal-footer>div>span{font-size:9px;color:#c0b7ac;text-align:right;line-height:2}
+.tal-copyright{grid-column:1/-1;border-top:1px solid #554d43;padding-top:18px;margin-top:15px;color:#958a7d;font-size:8px;text-align:center}
+.tal-floating-book{display:none}
+@media(max-width:900px){.tal-hero{padding:60px 6vw;gap:20px}.tal-academy{padding:70px 6vw;gap:35px}.tal-booking-section,.tal-enrol{padding:70px 6vw;gap:35px}.tal-section{padding:70px 6vw}.tal-service-grid{grid-template-columns:repeat(2,1fr)}.tal-gallery-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.tal-preview-bar{padding:7px 12px;font-size:7px}.tal-preview-bar b{font-size:8px}.tal-header{height:70px;padding:0 16px}.tal-brand b{font-size:16px}.tal-brand small{font-size:7px}.tal-logo{width:39px;height:39px}.tal-menu-toggle{display:block;margin-right:auto}.tal-header-cta{padding:10px 12px;font-size:9px}.tal-nav{display:none;position:absolute;top:69px;right:0;left:0;background:#fbfaf8;border-bottom:1px solid var(--tal-line);padding:12px 20px;flex-direction:column;align-items:stretch;gap:3px}.tal-nav.open{display:flex}.tal-nav button{text-align:right;padding:10px}.tal-hero{grid-template-columns:1fr;padding:45px 22px 30px;gap:0}.tal-hero h1{font-size:43px}.tal-hero-copy>p{font-size:11px}.tal-hero-art{height:330px;transform:scale(.88);margin-top:10px}.tal-art-card{width:210px;height:270px}.tal-art-card>b{font-size:115px}.ring-a{width:290px;height:290px}.ring-b{width:250px;height:330px}.tal-intro-strip{padding:20px 14px;gap:8px}.tal-intro-strip div{flex:1}.tal-intro-strip b{font-size:9px}.tal-intro-strip span{font-size:7px;line-height:1.8}.tal-intro-strip>i{font-size:9px}.tal-section{padding:52px 18px}.tal-section-heading h2{font-size:23px}.tal-section-heading p{font-size:9px}.tal-service-grid{grid-template-columns:1fr 1fr;gap:9px}.tal-service-visual{height:130px;padding:11px}.tal-service-visual b{font-size:48px}.tal-service-info{padding:11px}.tal-service-info>div:first-child{display:block}.tal-service-info h3{font-size:11px}.tal-service-info>div:first-child span{display:block;margin-top:5px}.tal-service-info p{font-size:9px}.tal-service-bottom{align-items:flex-start;flex-direction:column}.tal-service-bottom>b{font-size:9px}.tal-academy{grid-template-columns:1fr;padding:55px 20px;gap:30px}.tal-academy-copy h2{font-size:34px}.tal-course-panel{padding:19px 15px}.tal-course-panel article{gap:9px}.tal-gallery-grid{gap:8px}.tal-gallery-tile{height:175px;padding:12px}.tal-gallery-tile:after{font-size:80px}.tal-booking-section,.tal-enrol{grid-template-columns:1fr;padding:55px 18px;gap:25px}.tal-form-copy h2{font-size:29px}.tal-form{padding:20px}.tal-enrol h2{font-size:25px}.tal-footer{grid-template-columns:1fr 1fr;padding:38px 20px 18px;gap:25px}.tal-footer-main{grid-column:1/-1}.tal-footer>div:last-of-type{grid-column:1/-1}.tal-copyright{font-size:7px}.tal-floating-book{display:block;position:fixed;bottom:14px;left:14px;z-index:10;background:#29251f;color:#fff;border:1px solid #b18b5d;padding:12px 16px;box-shadow:0 8px 25px #1e17102b;font-size:10px}.tal-floating-book span{color:#d0ad80;margin-right:7px}}
