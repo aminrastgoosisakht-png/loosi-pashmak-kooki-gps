@@ -1,45 +1,22 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { readJsonBody } from "@/lib/request-body";
+import { isModuleEnabled, type SiteModule } from "@/lib/industry-config";
 
 export async function POST(request: Request, context: { params: Promise<{ slug: string }> }) {
   let idempotencyKey = "";
   try {
-    const contentType = request.headers.get("content-type") || "";
-    const contentLengthHeader = request.headers.get("content-length");
-    const contentLength = contentLengthHeader === null ? null : Number(contentLengthHeader);
-    if (!contentType.toLowerCase().includes("application/json")) return NextResponse.json({ error: "نوع درخواست معتبر نیست." }, { status: 415 });
-    if (contentLength !== null && Number.isFinite(contentLength) && contentLength > 32 * 1024) return NextResponse.json({ error: "حجم اطلاعات سفارش بیش از حد مجاز است." }, { status: 413 });
-    if (!request.body) return NextResponse.json({ error: "بدنه سفارش خالی است." }, { status: 400 });
-    const reader = request.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let bodySize = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bodySize += value.byteLength;
-      if (bodySize > 32 * 1024) {
-        await reader.cancel();
-        return NextResponse.json({ error: "حجم اطلاعات سفارش بیش از حد مجاز است." }, { status: 413 });
-      }
-      chunks.push(value);
-    }
-    const bodyBytes = new Uint8Array(bodySize);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bodyBytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    let body: any;
-    try {
-      body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bodyBytes));
-    } catch {
-      return NextResponse.json({ error: "ساختار اطلاعات سفارش معتبر نیست." }, { status: 400 });
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "ساختار اطلاعات سفارش معتبر نیست." }, { status: 400 });
+    const parsedBody = await readJsonBody(request, 32 * 1024);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const { slug } = await context.params;
-    const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED", templateId: "store" }, select: { id: true, businessId: true } });
-    if (!website) return NextResponse.json({ error: "فروشگاه پیدا نشد یا هنوز منتشر نشده است." }, { status: 404 });
+    const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED" }, select: { id: true, businessId: true, enabledModules: true } });
+    if (!website) return NextResponse.json({ error: "وب‌سایت پیدا نشد یا هنوز منتشر نشده است." }, { status: 404 });
+    const enabledModules = website.enabledModules as SiteModule[];
+    if (!isModuleEnabled(enabledModules, "PRODUCTS") || !isModuleEnabled(enabledModules, "ORDERS")) {
+      return NextResponse.json({ error: "امکان ثبت سفارش در این وب‌سایت فعال نیست." }, { status: 403 });
+    }
     idempotencyKey = String(body.idempotencyKey || "").trim();
     if (!/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) return NextResponse.json({ error: "شناسه یکتای سفارش معتبر نیست؛ صفحه را تازه‌سازی کنید." }, { status: 400 });
     const customerName = String(body.customerName || "").trim();
@@ -87,8 +64,11 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
   } catch (error) {
     if (idempotencyKey && error && typeof error === "object" && "code" in error && error.code === "P2002") {
       const { slug: retrySlug } = await context.params;
-      const retryWebsite = await prisma.website.findFirst({ where: { slug: retrySlug, status: "PUBLISHED", templateId: "store" }, select: { id: true } });
-      const previous = retryWebsite ? await prisma.storeOrder.findFirst({ where: { websiteId: retryWebsite.id, idempotencyKey }, select: { orderNumber: true, total: true } }) : null;
+      const retryWebsite = await prisma.website.findFirst({ where: { slug: retrySlug, status: "PUBLISHED" }, select: { id: true, enabledModules: true } });
+      const retryModules = (retryWebsite?.enabledModules || []) as SiteModule[];
+      const previous = retryWebsite && isModuleEnabled(retryModules, "PRODUCTS") && isModuleEnabled(retryModules, "ORDERS")
+        ? await prisma.storeOrder.findFirst({ where: { websiteId: retryWebsite.id, idempotencyKey }, select: { orderNumber: true, total: true } })
+        : null;
       if (previous) return NextResponse.json({ ok: true, order: previous, repeated: true }, { status: 200 });
     }
     const message = error instanceof Error ? error.message : "";
