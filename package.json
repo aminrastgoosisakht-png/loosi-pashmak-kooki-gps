@@ -14,7 +14,8 @@
     "test:api:requests": "node scripts/test-public-requests-api.mjs",
     "test:admin-bootstrap": "node scripts/test-admin-bootstrap.mjs",
     "test:customers": "node scripts/test-customer-directory.mjs",
-    "test:inventory": "node scripts/test-inventory-ledger.mjs"
+    "test:inventory": "node scripts/test-inventory-ledger.mjs",
+    "test:privacy-invitations": "node scripts/test-privacy-invitations.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.10.1",
