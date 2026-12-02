@@ -39,7 +39,8 @@ async function main(){
   if(!invitationToken||invitationToken.length<40)throw new Error("Invitation token is missing or malformed");
   await prisma.businessInvitation.findFirstOrThrow({where:{businessId:created.businessId,tokenHash:createHash("sha256").update(invitationToken).digest("hex")}});
   console.log("PASS: platform admin cannot access portal CRM, admin directory omits owner PII, and account creation returns only a one-time invitation.");
-  await prisma.business.delete({where:{id:created.businessId}});\n  createdBusinessId=undefined;
+  await prisma.business.delete({where:{id:created.businessId}});
+  createdBusinessId=undefined;
  }finally{
   if(user)await prisma.user.delete({where:{id:user.id}});
   if(business)await prisma.business.delete({where:{id:business.id}});
