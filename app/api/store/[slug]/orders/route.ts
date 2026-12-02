@@ -5,13 +5,40 @@ import { prisma } from "@/lib/prisma";
 export async function POST(request: Request, context: { params: Promise<{ slug: string }> }) {
   try {
     const contentType = request.headers.get("content-type") || "";
-    const contentLength = Number(request.headers.get("content-length") || 0);
+    const contentLengthHeader = request.headers.get("content-length");
+    const contentLength = contentLengthHeader === null ? null : Number(contentLengthHeader);
     if (!contentType.toLowerCase().includes("application/json")) return NextResponse.json({ error: "نوع درخواست معتبر نیست." }, { status: 415 });
-    if (contentLength > 32 * 1024) return NextResponse.json({ error: "حجم اطلاعات سفارش بیش از حد مجاز است." }, { status: 413 });
+    if (contentLength !== null && Number.isFinite(contentLength) && contentLength > 32 * 1024) return NextResponse.json({ error: "حجم اطلاعات سفارش بیش از حد مجاز است." }, { status: 413 });
+    if (!request.body) return NextResponse.json({ error: "بدنه سفارش خالی است." }, { status: 400 });
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let bodySize = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bodySize += value.byteLength;
+      if (bodySize > 32 * 1024) {
+        await reader.cancel();
+        return NextResponse.json({ error: "حجم اطلاعات سفارش بیش از حد مجاز است." }, { status: 413 });
+      }
+      chunks.push(value);
+    }
+    const bodyBytes = new Uint8Array(bodySize);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bodyBytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    let body: any;
+    try {
+      body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bodyBytes));
+    } catch {
+      return NextResponse.json({ error: "ساختار اطلاعات سفارش معتبر نیست." }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "ساختار اطلاعات سفارش معتبر نیست." }, { status: 400 });
     const { slug } = await context.params;
     const website = await prisma.website.findFirst({ where: { slug, status: "PUBLISHED", templateId: "store" }, select: { id: true, businessId: true } });
     if (!website) return NextResponse.json({ error: "فروشگاه پیدا نشد یا هنوز منتشر نشده است." }, { status: 404 });
-    const body = await request.json();
     const customerName = String(body.customerName || "").trim();
     const customerPhone = String(body.customerPhone || "").trim();
     const deliveryAddress = String(body.deliveryAddress || "").trim();
