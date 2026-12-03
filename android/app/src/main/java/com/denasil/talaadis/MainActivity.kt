@@ -26,7 +26,7 @@ class MainActivity : Activity() {
           val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "فرمان خود را برای دستیار TALAADIS بیان کنید")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "فرمان خود را برای دستیار مطب دکتر زهرا جلال مقدم بیان کنید")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
           }
           startActivityForResult(intent, speechRequestCode)
