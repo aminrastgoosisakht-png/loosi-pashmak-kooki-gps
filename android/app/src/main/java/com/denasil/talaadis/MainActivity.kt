@@ -39,8 +39,8 @@ class MainActivity : Activity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    window.statusBarColor = Color.rgb(9,9,9)
-    window.navigationBarColor = Color.rgb(9,9,9)
+    window.statusBarColor = Color.rgb(255,240,246)
+    window.navigationBarColor = Color.rgb(255,240,246)
     val web = WebView(this)
     webView = web
     web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
