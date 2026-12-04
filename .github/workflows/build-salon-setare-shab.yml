@@ -1,0 +1,57 @@
+name: Build Salon Setare Shab APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - salon-setare-shab-apk
+    paths:
+      - salon-android-project.zip
+      - .github/workflows/build-salon-setare-shab.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify project archive
+        run: |
+          test -f salon-android-project.zip || {
+            echo "Upload salon-android-project.zip to the repository root on branch salon-setare-shab-apk."
+            exit 1
+          }
+
+      - name: Extract Android project
+        run: |
+          mkdir -p salon-android
+          unzip -q salon-android-project.zip -d salon-android
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        run: gradle -p salon-android assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: setare-shab-apk
+          path: salon-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
